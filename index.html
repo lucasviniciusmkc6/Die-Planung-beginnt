@@ -81,6 +81,15 @@
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    /* Menu lateral do computador (a partir de 1280px) */
+    @media (min-width: 1280px) {
+      #app-shell { padding-left: 15rem; transition: padding-left .2s ease; }
+      #side-nav { width: 15rem; transition: width .2s ease; }
+      .menu-mini #app-shell { padding-left: 4.5rem; }
+      .menu-mini #side-nav { width: 4.5rem; }
+      .menu-mini #side-nav button { justify-content: center; padding-left: 0; padding-right: 0; }
+      .menu-mini .side-label { display: none; }
+    }
     /* Toast */
     .toast-enter {
       animation: toastIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
@@ -263,6 +272,38 @@
   <!-- App Shell (exibido após login) -->
   <div id="app-shell" class="hidden min-h-screen flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] xl:pb-0">
 
+    <!-- Menu lateral (computador) -->
+    <aside id="side-nav" class="hidden xl:flex flex-col fixed inset-y-0 left-0 z-40 bg-[#0f172a] border-r border-slate-800 overflow-hidden">
+      <div class="h-20 px-3 flex items-center border-b border-slate-800 shrink-0">
+        <button id="btn-side" onclick="toggleSideNav()" aria-controls="side-nav" class="w-full min-h-[44px] px-3 rounded-xl text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition flex items-center gap-3 whitespace-nowrap">
+          <span id="btn-side-icon" class="shrink-0"></span>
+          <span class="side-label">Ocultar menu</span>
+        </button>
+      </div>
+      <nav class="p-3 space-y-1 overflow-y-auto" aria-label="Menu principal">
+        <button data-tab="overview" aria-label="Visão Geral" class="nav-tab w-full min-h-[44px] px-3 rounded-xl text-sm font-semibold transition flex items-center gap-3 whitespace-nowrap">
+          <i data-lucide="layout-dashboard" class="w-5 h-5 shrink-0"></i>
+          <span class="side-label">Visão Geral</span>
+        </button>
+        <button data-tab="finance" aria-label="Vida Financeira" class="nav-tab w-full min-h-[44px] px-3 rounded-xl text-sm font-semibold transition flex items-center gap-3 whitespace-nowrap">
+          <i data-lucide="wallet" class="w-5 h-5 shrink-0"></i>
+          <span class="side-label">Vida Financeira</span>
+        </button>
+        <button data-tab="study" aria-label="Vocabulário & Oratória" class="nav-tab w-full min-h-[44px] px-3 rounded-xl text-sm font-semibold transition flex items-center gap-3 whitespace-nowrap">
+          <i data-lucide="mic" class="w-5 h-5 shrink-0"></i>
+          <span class="side-label">Vocabulário & Oratória</span>
+        </button>
+        <button data-tab="fitness" aria-label="Treinos & Saúde" class="nav-tab w-full min-h-[44px] px-3 rounded-xl text-sm font-semibold transition flex items-center gap-3 whitespace-nowrap">
+          <i data-lucide="dumbbell" class="w-5 h-5 shrink-0"></i>
+          <span class="side-label">Treinos & Saúde</span>
+        </button>
+        <button data-tab="history" aria-label="Histórico" class="nav-tab w-full min-h-[44px] px-3 rounded-xl text-sm font-semibold transition flex items-center gap-3 whitespace-nowrap">
+          <i data-lucide="calendar-days" class="w-5 h-5 shrink-0"></i>
+          <span class="side-label">Histórico</span>
+        </button>
+      </nav>
+    </aside>
+
     <!-- Header -->
     <header class="sticky top-0 z-40 bg-[#0b1120]/95 backdrop-blur-md border-b border-slate-800">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -287,34 +328,10 @@
           </div>
 
           <div class="flex items-center gap-2 shrink-0">
-            <!-- Desktop Tabs -->
-            <nav class="hidden xl:flex items-center gap-1 bg-[#162036] p-1 rounded-2xl border border-[#2c3d5e]" aria-label="Abas Principais">
-              <button data-tab="overview" class="nav-tab px-3 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
-                <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
-                <span>Visão Geral</span>
-              </button>
-              <button data-tab="finance" class="nav-tab px-3 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
-                <i data-lucide="wallet" class="w-4 h-4"></i>
-                <span>Vida Financeira</span>
-              </button>
-              <button data-tab="study" class="nav-tab px-3 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
-                <i data-lucide="mic" class="w-4 h-4"></i>
-                <span>Vocabulário & Oratória</span>
-              </button>
-              <button data-tab="fitness" class="nav-tab px-3 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
-                <i data-lucide="dumbbell" class="w-4 h-4"></i>
-                <span>Treinos & Saúde</span>
-              </button>
-              <button data-tab="history" class="nav-tab px-3 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
-                <i data-lucide="calendar-days" class="w-4 h-4"></i>
-                <span>Histórico</span>
-              </button>
-            </nav>
-
             <!-- Botão Minhas metas -->
             <button onclick="openGoalsModal(false)" title="Minhas metas" class="needs-data px-2.5 sm:px-3 py-2 rounded-xl bg-[#162036] hover:bg-[#1c2942] border border-[#2c3d5e] text-slate-200 hover:text-white text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
               <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
-              <span class="hidden sm:inline xl:hidden 2xl:inline">Minhas metas</span>
+              <span class="hidden sm:inline">Minhas metas</span>
             </button>
           </div>
         </div>
@@ -2638,6 +2655,24 @@
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
+    // Menu lateral: aberto com nomes ou recolhido só com ícones
+    function applySideNav(mini) {
+      document.body.classList.toggle('menu-mini', mini);
+      const btn = document.getElementById('btn-side');
+      btn.setAttribute('aria-expanded', String(!mini));
+      btn.setAttribute('aria-label', mini ? 'Mostrar menu' : 'Ocultar menu');
+      btn.title = mini ? 'Mostrar menu' : '';
+      document.getElementById('btn-side-icon').innerHTML = `<i data-lucide="${mini ? 'panel-left-open' : 'panel-left-close'}" class="w-5 h-5"></i>`;
+      document.querySelectorAll('#side-nav .nav-tab').forEach(b => { b.title = mini ? b.getAttribute('aria-label') : ''; });
+      icons();
+    }
+
+    function toggleSideNav() {
+      const mini = !document.body.classList.contains('menu-mini');
+      try { localStorage.setItem('metas_menu', mini ? 'mini' : 'aberto'); } catch (e) {}
+      applySideNav(mini);
+    }
+
     // Finance Logic
     function updateTxCategoryOptions() {
       const type = document.getElementById('tx-type').value;
@@ -3820,6 +3855,10 @@
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
     }
+
+    let sideMini = false;
+    try { sideMini = localStorage.getItem('metas_menu') === 'mini'; } catch (e) {}
+    applySideNav(sideMini);
 
     let firstTab = 'overview';
     try { firstTab = localStorage.getItem('metas_aba') || firstTab; } catch (e) {}
