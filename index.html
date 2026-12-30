@@ -1089,7 +1089,10 @@
             </div>
             <div id="hist-filters" class="grid grid-cols-4 gap-1 bg-[#0f172a] p-1 rounded-xl border border-slate-700 w-full sm:w-auto" role="group" aria-label="O que mostrar no calendário"></div>
           </div>
-          <p id="hist-day" class="text-sm text-slate-200 bg-[#0f172a] border border-slate-700 rounded-xl px-4 py-3" aria-live="polite"></p>
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-[#0f172a] border border-slate-700 rounded-xl px-4 py-2.5">
+            <p id="hist-day" class="text-sm text-slate-200" aria-live="polite"></p>
+            <button onclick="openDayModal()" class="px-3.5 py-2 min-h-[40px] rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold transition">Corrigir este dia</button>
+          </div>
           <div id="hist-calendar" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-5 sm:gap-6"></div>
           <div id="hist-legend" class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-300"></div>
         </div>
@@ -3523,6 +3526,55 @@
         ? swatch(LEVELS[0], 'Não feito') + swatch(picked.on, picked.rule)
         : LEVELS.map((c, i) => swatch(c, ['Nada', '1 de 3', '2 de 3', 'Treino, estudo e água'][i])).join(''));
       icons();
+    }
+
+    // Corrige um dia já passado (ou hoje) a partir do calendário
+    function openDayModal() {
+      const iso = histDay ?? getTodayISO();
+      const d = state.days[iso] || {};
+      document.getElementById('quick-modal-title').textContent = `Corrigir ${iso.split('-').reverse().join('/')}`;
+      document.getElementById('quick-modal-body').innerHTML = `
+        <form onsubmit="submitDay(event, '${iso}')" class="space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="qd-workouts" class="block text-xs font-semibold text-slate-200 mb-1">Treinos</label>
+              <input type="number" id="qd-workouts" min="0" max="10" step="1" required class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600" />
+            </div>
+            <div>
+              <label for="qd-water" class="block text-xs font-semibold text-slate-200 mb-1">Água (ml)</label>
+              <input type="number" id="qd-water" min="0" max="20000" step="1" required class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600" />
+            </div>
+          </div>
+          <label class="flex items-center gap-3 min-h-[44px] text-sm font-semibold text-slate-100 cursor-pointer">
+            <input type="checkbox" id="qd-study" class="w-5 h-5 accent-purple-500" /> Estudei neste dia
+          </label>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-bold">Salvar dia</button>
+        </form>`;
+      document.getElementById('qd-workouts').value = num(d.workouts);
+      document.getElementById('qd-water').value = num(d.water);
+      document.getElementById('qd-study').checked = !!d.study;
+      showQuickModal();
+    }
+
+    function submitDay(e, iso) {
+      e.preventDefault();
+      if (!isDay(iso) || iso > getTodayISO()) return;
+      const d = state.days[iso] || {};
+      const next = {
+        workouts: Math.max(0, parseInt(document.getElementById('qd-workouts').value, 10) || 0),
+        water: Math.max(0, parseInt(document.getElementById('qd-water').value, 10) || 0),
+        study: document.getElementById('qd-study').checked
+      };
+      // Envia só o que mudou, para não desfazer algo registrado em outro aparelho
+      const patch = {};
+      if (next.workouts !== num(d.workouts)) patch.workouts = next.workouts;
+      if (next.water !== num(d.water)) patch.water = next.water;
+      if (next.study !== !!d.study) patch.study = next.study;
+      closeQuickModal();
+      if (!Object.keys(patch).length) return;
+      put('days', iso, patch);
+      renderAll();
+      showToast('Dia corrigido.', 'success');
     }
 
     document.getElementById('hist-calendar').addEventListener('click', e => {
