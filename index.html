@@ -194,6 +194,19 @@
         </button>
       </div>
       <form id="form-goals" class="space-y-3.5">
+        <div>
+          <label for="goal-title" class="block text-xs font-semibold text-slate-200 mb-1">Nome no topo</label>
+          <input type="text" id="goal-title" maxlength="60" class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600 focus:border-blue-400" />
+        </div>
+        <div>
+          <label for="goal-name1" class="block text-xs font-semibold text-slate-200 mb-1">Meta 1: avança com o cofre</label>
+          <input type="text" id="goal-name1" maxlength="60" class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600 focus:border-emerald-400" />
+        </div>
+        <div>
+          <label for="goal-name2" class="block text-xs font-semibold text-slate-200 mb-1">Meta 2: avança com estudos e treinos</label>
+          <input type="text" id="goal-name2" maxlength="60" class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600 focus:border-purple-400" />
+          <p class="text-xs text-slate-400 mt-1">Deixe um nome vazio para voltar ao original.</p>
+        </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="goal-weight-start" class="block text-xs font-semibold text-slate-200 mb-1">Peso inicial (kg)</label>
@@ -315,7 +328,7 @@
             </div>
             <div class="min-w-0">
               <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-white truncate">
-                Metas 2027 <span class="text-blue-400 font-semibold">— Rumo a 2028</span>
+                <span id="app-title-main">Metas 2027</span> <span id="app-title-sub" class="text-blue-400 font-semibold">— Rumo a 2028</span>
               </h1>
               <div class="text-xs text-slate-300 flex items-center gap-1.5 flex-wrap" role="status">
                 <span id="sync-dot" class="w-2 h-2 rounded-full shrink-0 bg-amber-400"></span>
@@ -424,11 +437,11 @@
           <!-- Casa Própria 2028 -->
           <div onclick="switchTab('finance')" class="cursor-pointer bg-gradient-to-br from-[#162036] to-[#0f292a] border border-emerald-500/40 hover:border-emerald-400 rounded-2xl p-4 sm:p-6 shadow-xl transition">
             <div class="flex items-start justify-between gap-3 mb-3">
-              <div>
+              <div class="min-w-0">
                 <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-300">
-                  <i data-lucide="home" class="w-3.5 h-3.5"></i> Visão 2028
+                  <i data-lucide="home" class="w-3.5 h-3.5"></i> Economia
                 </span>
-                <h2 class="text-lg sm:text-xl font-extrabold text-white mt-1">Meta Casa Própria 2028</h2>
+                <h2 id="v28-house-name" class="text-lg sm:text-xl font-extrabold text-white mt-1 break-words">Meta Casa Própria 2028</h2>
                 <p class="max-sm:hidden text-sm text-slate-200 mt-0.5">Alimentada diretamente pelo Cofre de Economia Financeira.</p>
               </div>
               <span id="v28-house-pct" class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-500/40 text-xs font-extrabold shrink-0">0%</span>
@@ -445,11 +458,11 @@
           <!-- Promoção 2028 -->
           <div onclick="switchTab('study')" class="cursor-pointer bg-gradient-to-br from-[#162036] to-[#231942] border border-purple-500/40 hover:border-purple-400 rounded-2xl p-4 sm:p-6 shadow-xl transition">
             <div class="flex items-start justify-between gap-3 mb-3">
-              <div>
+              <div class="min-w-0">
                 <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-purple-300">
-                  <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Visão 2028
+                  <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Consistência
                 </span>
-                <h2 class="text-lg sm:text-xl font-extrabold text-white mt-1">Meta Promoção 2028</h2>
+                <h2 id="v28-promo-name" class="text-lg sm:text-xl font-extrabold text-white mt-1 break-words">Meta Promoção 2028</h2>
                 <p class="max-sm:hidden text-sm text-slate-200 mt-0.5">Índice de consistência: estudos/oratória + disciplina nos treinos.</p>
               </div>
               <span id="v28-promo-pct" class="px-3 py-1 rounded-full bg-purple-500/20 text-purple-200 border border-purple-500/40 text-xs font-extrabold shrink-0">0%</span>
@@ -583,7 +596,7 @@
             <span class="p-2 rounded-xl bg-emerald-500/20 text-emerald-300"><i data-lucide="wallet" class="w-5 h-5"></i></span>
             Vida Financeira — Fluxo de Caixa
           </h2>
-          <p class="text-sm text-slate-300 mt-1">Anote tudo o que entra e sai para acompanhar seu saldo real, quitar empréstimos e construir o cofre da Casa 2028.</p>
+          <p class="text-sm text-slate-300 mt-1">Anote tudo o que entra e sai para acompanhar seu saldo real, quitar empréstimos e fazer o cofre crescer.</p>
         </div>
 
         <!-- Mês em exibição -->
@@ -698,7 +711,7 @@
               <div class="flex items-center justify-between mb-4">
                 <h3 class="text-base font-bold text-white flex items-center gap-2">
                   <i data-lucide="piggy-bank" class="w-5 h-5 text-emerald-400"></i>
-                  Cofre de Economia (Rumo à Casa 2028)
+                  <span class="min-w-0 break-words">Cofre: <span id="fin-goal1-name">Meta Casa Própria 2028</span></span>
                 </h3>
                 <span id="fin-savings-pct" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-200">0%</span>
               </div>
@@ -805,7 +818,7 @@
             <span class="p-2 rounded-xl bg-purple-500/20 text-purple-300"><i data-lucide="mic" class="w-5 h-5"></i></span>
             Vocabulário & Oratória
           </h2>
-          <p class="text-sm text-slate-300 mt-1">Desenvolva comunicação de alto nível para conquistar sua promoção em 2028.</p>
+          <p class="text-sm text-slate-300 mt-1">Desenvolva uma comunicação de alto nível, um pouco por dia.</p>
         </div>
 
         <!-- Rotina Semanal de Estudos -->
@@ -1126,7 +1139,7 @@
     <footer class="border-t border-slate-800 bg-[#0b1120] mt-4 sm:mt-8">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-300">
         <div class="text-center sm:text-left">
-          <strong class="text-white">Metas 2027 — Rumo a 2028</strong> • <span id="footer-user-label">Dados salvos no seu Google Drive.</span>
+          <strong id="footer-title" class="text-white">Metas 2027 — Rumo a 2028</strong> • <span id="footer-user-label">Dados salvos no seu Google Drive.</span>
         </div>
         <div class="flex flex-wrap items-center justify-center gap-2">
           <div class="needs-data flex flex-wrap items-center justify-center gap-2">
@@ -1193,11 +1206,12 @@
     const DEFAULT_WORKOUT_GOAL = 200;
     const DEFAULT_SAVINGS_GOAL = 20000;
     const DEFAULT_WATER_GOAL = 3000;
+    const DEFAULT_NAMES = { appTitle: 'Metas 2027 — Rumo a 2028', goal1Name: 'Meta Casa Própria 2028', goal2Name: 'Meta Promoção 2028' };
 
     const LISTS = ['transactions', 'loans', 'deposits', 'oratory', 'words', 'weights', 'days'];
     const ALL_SHEETS = ['settings', ...LISTS];
     const SHEETS_SCHEMA = {
-      settings: ['id', 'updatedAt', 'deletedAt', 'savingsGoal', 'waterGoalMl', 'workoutGoal', 'weightStart', 'weightTarget', 'oldWorkouts', 'oldStudyDays'],
+      settings: ['id', 'updatedAt', 'deletedAt', 'savingsGoal', 'waterGoalMl', 'workoutGoal', 'weightStart', 'weightTarget', 'oldWorkouts', 'oldStudyDays', 'appTitle', 'goal1Name', 'goal2Name'],
       transactions: ['id', 'updatedAt', 'deletedAt', 'at', 'date', 'type', 'category', 'description', 'amount'],
       loans: ['id', 'updatedAt', 'deletedAt', 'at', 'name', 'installmentValue', 'totalInstallments', 'paidInstallments'],
       deposits: ['id', 'updatedAt', 'deletedAt', 'at', 'date', 'amount', 'note'],
@@ -1614,6 +1628,17 @@
           headerWrites.push({
             range: `${sheet}!A1:${colToLetter(cols.length)}1`,
             values: [cols]
+          });
+          return;
+        }
+        // Planilha criada por uma versão anterior: acrescenta as colunas novas no fim
+        const have = new Set(firstRow.map(h => String(h || '').trim()));
+        const missingCols = SHEETS_SCHEMA[sheet].filter(c => !have.has(c));
+        if (missingCols.length > 0) {
+          const from = firstRow.length + 1;
+          headerWrites.push({
+            range: `${sheet}!${colToLetter(from)}1:${colToLetter(from + missingCols.length - 1)}1`,
+            values: [missingCols]
           });
         }
       });
@@ -2371,8 +2396,11 @@
       const latestWeight = weights.length ? num(weights[0].weight) : null;
       const weightCurrent = latestWeight !== null ? latestWeight : weightStart;
 
+      const nameOf = k => String(cfg[k] || '').trim() || DEFAULT_NAMES[k];
+
       state = {
         days, cfg,
+        names: { appTitle: nameOf('appTitle'), goal1Name: nameOf('goal1Name'), goal2Name: nameOf('goal2Name') },
         finance: {
           savingsGoal: num(cfg.savingsGoal) || DEFAULT_SAVINGS_GOAL,
           savingsTotal: deposits.reduce((s, d) => s + num(d.amount), 0),
@@ -2454,16 +2482,23 @@
       if (typeof cb === 'function') cb();
     });
 
+    const NAME_FIELDS = { 'goal-title': 'appTitle', 'goal-name1': 'goal1Name', 'goal-name2': 'goal2Name' };
+
     // Modal Minhas Metas / Primeiro Acesso
     function openGoalsModal(isOnboarding) {
       onboardingActive = Boolean(isOnboarding);
       document.getElementById('goals-modal-title').textContent = onboardingActive ? 'Bem-vindo! Configure suas metas' : 'Minhas metas';
       document.getElementById('goals-modal-sub').textContent = onboardingActive
-        ? 'Defina seus objetivos iniciais para 2027. Os campos de peso são opcionais e você pode editar tudo depois.'
-        : 'Altere suas metas anuais e diárias. Os campos de peso são opcionais.';
+        ? 'Defina seus nomes e objetivos. Os campos de peso são opcionais e você pode editar tudo depois.'
+        : 'Altere os nomes e as metas. Os campos de peso são opcionais.';
       document.getElementById('goals-modal-skip').classList.toggle('hidden', !onboardingActive);
       document.getElementById('goals-modal-close').classList.toggle('hidden', onboardingActive);
 
+      Object.entries(NAME_FIELDS).forEach(([id, key]) => {
+        const el = document.getElementById(id);
+        el.value = state.names[key];
+        el.placeholder = DEFAULT_NAMES[key];
+      });
       document.getElementById('goal-weight-start').value = state.fitness.weightStart ?? '';
       document.getElementById('goal-weight-target').value = state.fitness.weightTarget ?? '';
       document.getElementById('goal-workouts').value = state.fitness.workoutGoal;
@@ -2514,6 +2549,10 @@
         weightStart: wsRaw ? parseFloat(wsRaw) : '',
         weightTarget: wtRaw ? parseFloat(wtRaw) : ''
       };
+      Object.entries(NAME_FIELDS).forEach(([id, key]) => {
+        const name = document.getElementById(id).value.trim();
+        patch[key] = name === DEFAULT_NAMES[key] ? '' : name;
+      });
 
       put('settings', 'main', patch);
       closeGoalsModal();
@@ -2695,7 +2734,7 @@
       put('deposits', newId('dep'), { at: Date.now(), date: getTodayISO(), amount: val });
       document.getElementById('input-deposit').value = '';
       renderAll();
-      showToast(`+${formatBRL(val)} adicionados ao Cofre Casa 2028!`, 'success');
+      showToast(`+${formatBRL(val)} adicionados ao cofre!`, 'success');
     });
 
     function saveSavingsGoal() {
@@ -3155,7 +3194,22 @@
       return { loansPaid, loansTotal, loansBalance, totalIn, countIn: inList.length, totalOut, ess, sup, balance };
     }
 
+    function renderNames() {
+      const { appTitle, goal1Name, goal2Name } = state.names;
+      const set = (id, text) => { document.getElementById(id).textContent = text; };
+      // O que vem depois do primeiro travessão aparece em azul
+      const cut = appTitle.search(/\s[—–-]\s/);
+      set('app-title-main', cut > 0 ? appTitle.slice(0, cut) : appTitle);
+      set('app-title-sub', cut > 0 ? `— ${appTitle.slice(cut + 3).trim()}` : '');
+      set('footer-title', appTitle);
+      set('v28-house-name', goal1Name);
+      set('v28-promo-name', goal2Name);
+      set('fin-goal1-name', goal1Name);
+      document.title = appTitle;
+    }
+
     function renderTopBar() {
+      renderNames();
       // Água no topo
       const wCur = state.fitness.waterLog.amountMl;
       const wGoal = state.fitness.waterGoalMl;
