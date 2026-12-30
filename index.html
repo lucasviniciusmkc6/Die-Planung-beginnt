@@ -286,35 +286,39 @@
 
           <div class="flex items-center gap-2 shrink-0">
             <!-- Desktop Tabs -->
-            <nav class="hidden lg:flex items-center gap-1 bg-[#162036] p-1 rounded-2xl border border-[#2c3d5e]" aria-label="Abas Principais">
-              <button data-tab="overview" class="nav-tab px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+            <nav class="hidden xl:flex items-center gap-1 bg-[#162036] p-1 rounded-2xl border border-[#2c3d5e]" aria-label="Abas Principais">
+              <button data-tab="overview" class="nav-tab px-3 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
                 <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
                 <span>Visão Geral</span>
               </button>
-              <button data-tab="finance" class="nav-tab px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+              <button data-tab="finance" class="nav-tab px-3 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
                 <i data-lucide="wallet" class="w-4 h-4"></i>
                 <span>Vida Financeira</span>
               </button>
-              <button data-tab="study" class="nav-tab px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+              <button data-tab="study" class="nav-tab px-3 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
                 <i data-lucide="mic" class="w-4 h-4"></i>
                 <span>Vocabulário & Oratória</span>
               </button>
-              <button data-tab="fitness" class="nav-tab px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+              <button data-tab="fitness" class="nav-tab px-3 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
                 <i data-lucide="dumbbell" class="w-4 h-4"></i>
                 <span>Treinos & Saúde</span>
+              </button>
+              <button data-tab="history" class="nav-tab px-3 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+                <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                <span>Histórico</span>
               </button>
             </nav>
 
             <!-- Botão Minhas metas -->
             <button onclick="openGoalsModal(false)" title="Minhas metas" class="needs-data px-2.5 sm:px-3 py-2 rounded-xl bg-[#162036] hover:bg-[#1c2942] border border-[#2c3d5e] text-slate-200 hover:text-white text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
               <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
-              <span class="hidden sm:inline">Minhas metas</span>
+              <span class="hidden sm:inline xl:hidden 2xl:inline">Minhas metas</span>
             </button>
           </div>
         </div>
 
         <!-- Mobile Tabs -->
-        <nav class="lg:hidden flex items-center gap-1.5 pb-3 overflow-x-auto no-scrollbar" aria-label="Abas Mobile">
+        <nav class="xl:hidden flex items-center gap-1.5 pb-3 overflow-x-auto no-scrollbar" aria-label="Abas Mobile">
           <button data-tab="overview" class="nav-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
             <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
             <span>Visão Geral</span>
@@ -330,6 +334,10 @@
           <button data-tab="fitness" class="nav-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
             <i data-lucide="dumbbell" class="w-4 h-4"></i>
             <span>Treinos & Saúde</span>
+          </button>
+          <button data-tab="history" class="nav-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="calendar-days" class="w-4 h-4"></i>
+            <span>Histórico</span>
           </button>
         </nav>
       </div>
@@ -1057,6 +1065,33 @@
               <div id="weight-history-list" class="space-y-2 max-h-40 overflow-y-auto pr-1"></div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- ==================== ABA 5: HISTÓRICO ==================== -->
+      <section id="tab-history" class="tab-panel hidden space-y-6">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white flex items-center gap-3">
+            <span class="p-2 rounded-xl bg-emerald-500/20 text-emerald-300"><i data-lucide="calendar-days" class="w-5 h-5"></i></span>
+            Histórico
+          </h2>
+          <p class="text-sm text-slate-300 mt-1">Seus dias seguidos e o calendário do ano.</p>
+        </div>
+
+        <div id="streak-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+        <div class="bg-[#162036] border border-[#2c3d5e] rounded-2xl p-4 sm:p-6 shadow-xl space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-1">
+              <button id="hist-prev" onclick="changeHistYear(-1)" aria-label="Ano anterior" class="w-11 h-11 flex items-center justify-center rounded-xl text-slate-200 hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+              <h3 id="hist-year" class="text-lg font-extrabold text-white min-w-[3.5rem] text-center" aria-live="polite"></h3>
+              <button id="hist-next" onclick="changeHistYear(1)" aria-label="Próximo ano" class="w-11 h-11 flex items-center justify-center rounded-xl text-slate-200 hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition"><i data-lucide="chevron-right" class="w-5 h-5"></i></button>
+            </div>
+            <div id="hist-filters" class="grid grid-cols-4 gap-1 bg-[#0f172a] p-1 rounded-xl border border-slate-700 w-full sm:w-auto" role="group" aria-label="O que mostrar no calendário"></div>
+          </div>
+          <p id="hist-day" class="text-sm text-slate-200 bg-[#0f172a] border border-slate-700 rounded-xl px-4 py-3" aria-live="polite"></p>
+          <div id="hist-calendar" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-5 sm:gap-6"></div>
+          <div id="hist-legend" class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-300"></div>
         </div>
       </section>
 
@@ -2179,6 +2214,8 @@
       onboardingChecked = false;
       onboardingActive = false;
       trashedFileInfo = null;
+      histYear = null;
+      histDay = null;
       stopPolling();
       clearTimeout(flushTimer); flushTimer = null;
       clearTimeout(retryTimer); retryTimer = null;
@@ -2555,6 +2592,7 @@
           btn.classList.add('text-slate-300', 'hover:text-white');
         }
       });
+      renderHistory();
       icons();
     }
 
@@ -3357,6 +3395,149 @@
         `).join('');
     }
 
+    // ==================== HISTÓRICO: SEQUÊNCIAS E CALENDÁRIO ====================
+    const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+    const HABITS = {
+      workout: { label: 'Treino', icon: 'dumbbell', text: 'text-amber-300', box: 'bg-amber-500/20 text-amber-300', on: 'bg-amber-400 text-slate-950', rule: 'Dias com pelo menos 1 treino.', done: d => num(d?.workouts) > 0 },
+      study: { label: 'Estudo', icon: 'mic', text: 'text-purple-300', box: 'bg-purple-500/20 text-purple-300', on: 'bg-purple-400 text-slate-950', rule: 'Dias marcados na rotina de estudos.', done: d => !!d?.study },
+      water: { label: 'Água', icon: 'droplets', text: 'text-blue-300', box: 'bg-blue-500/20 text-blue-300', on: 'bg-blue-400 text-slate-950', rule: 'Dias em que bateu a meta atual de água.', done: d => num(d?.water) >= state.fitness.waterGoalMl }
+    };
+    const LEVELS = ['bg-slate-700/60 text-slate-300', 'bg-emerald-900 text-emerald-100', 'bg-emerald-600 text-white', 'bg-emerald-300 text-slate-950'];
+    let histYear = null; // null = ano atual, acompanha a virada do ano
+    let histFilter = 'all';
+    let histDay = null;  // null = hoje
+
+    function shiftISO(iso, days) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return toISO(new Date(y, m - 1, d + days));
+    }
+
+    // Hoje ainda não feito não quebra a sequência: ela só zera quando o dia termina
+    function calcStreak(habit) {
+      const today = getTodayISO();
+      const done = new Set(Object.keys(state.days).filter(d => isDay(d) && d <= today && habit.done(state.days[d])));
+      let current = 0;
+      for (let d = done.has(today) ? today : shiftISO(today, -1); done.has(d); d = shiftISO(d, -1)) current++;
+      let best = 0, run = 0, prev = '';
+      [...done].sort().forEach(d => {
+        run = prev && shiftISO(prev, 1) === d ? run + 1 : 1;
+        best = Math.max(best, run);
+        prev = d;
+      });
+      return { current, best, total: done.size, today: done.has(today) };
+    }
+
+    const plural = (n, one, many) => `${n.toLocaleString('pt-BR')} ${n === 1 ? one : many}`;
+
+    // Só troca o HTML quando muda, para a atualização automática não tirar o foco
+    function setHTML(id, html) {
+      const el = document.getElementById(id);
+      if (el.dataset.html === html) return;
+      el.dataset.html = html;
+      el.innerHTML = html;
+    }
+
+    function changeHistYear(delta) {
+      const now = new Date().getFullYear();
+      const y = (histYear ?? now) + delta;
+      histYear = y === now ? null : y;
+      renderHistory();
+    }
+
+    function setHistFilter(f) {
+      histFilter = f;
+      renderHistory();
+    }
+
+    function selectHistDay(iso, focus) {
+      histDay = iso === getTodayISO() ? null : iso;
+      renderHistory();
+      if (focus) document.querySelector(`#hist-calendar [data-day="${iso}"]`)?.focus();
+    }
+
+    function renderHistory() {
+      if (document.getElementById('tab-history').classList.contains('hidden')) return;
+      const today = getTodayISO();
+      const thisYear = Number(today.slice(0, 4));
+      const year = histYear ?? thisYear;
+      const firstYear = Object.keys(state.days).filter(isDay).reduce((m, d) => Math.min(m, Number(d.slice(0, 4))), thisYear);
+
+      setHTML('streak-cards', Object.values(HABITS).map(h => {
+        const s = calcStreak(h);
+        const hint = s.today ? 'Hoje já está feito.' : s.current ? 'Faça hoje para continuar.' : 'Comece uma sequência hoje.';
+        return `
+          <div class="bg-[#162036] border border-[#2c3d5e] rounded-2xl p-5 shadow-lg">
+            <div class="flex items-center justify-between gap-3">
+              <h3 class="text-sm font-bold ${h.text}">${h.label}</h3>
+              <span class="p-2 rounded-xl ${h.box}"><i data-lucide="${h.icon}" class="w-4 h-4"></i></span>
+            </div>
+            <p class="mt-2 text-3xl font-extrabold text-white">${s.current.toLocaleString('pt-BR')} <span class="text-sm font-semibold text-slate-300">${s.current === 1 ? 'dia seguido' : 'dias seguidos'}</span></p>
+            <p class="text-xs text-slate-200 mt-1">${hint}</p>
+            <p class="text-xs text-slate-300 mt-3 pt-3 border-t border-slate-700">Recorde: <strong class="text-white">${plural(s.best, 'dia', 'dias')}</strong> • Total: <strong class="text-white">${plural(s.total, 'dia', 'dias')}</strong></p>
+            <p class="text-xs text-slate-400 mt-1">${h.rule}</p>
+          </div>`;
+      }).join(''));
+
+      document.getElementById('hist-year').textContent = year;
+      document.getElementById('hist-prev').disabled = year <= firstYear;
+      document.getElementById('hist-next').disabled = year >= thisYear;
+
+      setHTML('hist-filters', [['all', 'Todos'], ...Object.entries(HABITS).map(([k, h]) => [k, h.label])].map(([k, label]) => `
+        <button onclick="setHistFilter('${k}')" aria-pressed="${k === histFilter}" class="px-3 py-2 min-h-[40px] rounded-lg text-xs font-bold transition ${k === histFilter ? 'bg-emerald-700 text-white' : 'text-slate-300 hover:text-white'}">${label}</button>`).join(''));
+
+      const habits = Object.values(HABITS);
+      const picked = HABITS[histFilter];
+      const chosen = histDay ?? today;
+      // Um único dia recebe o Tab; as setas andam pelos demais
+      const tabStop = Number(chosen.slice(0, 4)) === year ? chosen : `${year}-01-01`;
+
+      setHTML('hist-calendar', MONTHS.map((name, m) => {
+        const lead = (new Date(year, m, 1).getDay() + 6) % 7;
+        const size = new Date(year, m + 1, 0).getDate();
+        let count = 0, cells = '<span></span>'.repeat(lead);
+        for (let d = 1; d <= size; d++) {
+          const iso = toISO(new Date(year, m, d));
+          const future = iso > today;
+          const level = future ? 0 : habits.filter(h => h.done(state.days[iso])).length;
+          const hit = picked ? !future && picked.done(state.days[iso]) : level > 0;
+          if (hit) count++;
+          const tone = future ? 'text-slate-600' : picked ? (hit ? picked.on : LEVELS[0]) : LEVELS[level];
+          const ring = iso === chosen ? 'ring-2 ring-white' : iso === today ? 'ring-1 ring-slate-300' : '';
+          const say = picked ? (hit ? 'feito' : 'não feito') : `${level} de 3`;
+          cells += future
+            ? `<span class="aspect-square flex items-center justify-center text-[10px] ${tone}">${d}</span>`
+            : `<button data-day="${iso}" tabindex="${iso === tabStop ? 0 : -1}" aria-label="${d} de ${name}: ${say}" class="aspect-square flex items-center justify-center rounded text-[10px] font-semibold ${tone} ${ring}">${d}</button>`;
+        }
+        return `
+          <div>
+            <h4 class="flex items-baseline justify-between text-xs mb-1.5"><span class="font-bold text-white">${name}</span><span class="text-slate-300">${count ? plural(count, 'dia', 'dias') : ''}</span></h4>
+            <div class="grid grid-cols-7 gap-0.5 sm:gap-1">${cells}</div>
+          </div>`;
+      }).join(''));
+
+      const data = state.days[chosen] || {};
+      document.getElementById('hist-day').textContent = `${chosen === today ? 'Hoje, ' : ''}${chosen.split('-').reverse().join('/')}: ${num(data.workouts) ? plural(num(data.workouts), 'treino', 'treinos') : 'sem treino'} • ${data.study ? 'estudou' : 'sem estudo'} • ${num(data.water).toLocaleString('pt-BR')} ml de água`;
+
+      const swatch = (cls, label) => `<span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded ${cls}"></span>${label}</span>`;
+      setHTML('hist-legend', picked
+        ? swatch(LEVELS[0], 'Não feito') + swatch(picked.on, picked.rule)
+        : LEVELS.map((c, i) => swatch(c, ['Nada', '1 de 3', '2 de 3', 'Treino, estudo e água'][i])).join(''));
+      icons();
+    }
+
+    document.getElementById('hist-calendar').addEventListener('click', e => {
+      const b = e.target.closest('[data-day]');
+      if (b) selectHistDay(b.dataset.day, true);
+    });
+    document.getElementById('hist-calendar').addEventListener('keydown', e => {
+      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+      const b = e.target.closest('[data-day]');
+      if (!step || !b) return;
+      e.preventDefault();
+      const next = shiftISO(b.dataset.day, step);
+      if (document.querySelector(`#hist-calendar [data-day="${next}"]`)) selectHistDay(next, true);
+    });
+
     // Não troca o valor de um campo que está sendo digitado
     function setIdle(id, value) {
       const el = document.getElementById(id);
@@ -3386,6 +3567,7 @@
       renderFinance();
       renderStudy();
       renderFitness();
+      renderHistory();
       icons();
     }
 
