@@ -9,6 +9,7 @@ Painel pessoal de metas (finanças, vocabulário & oratória, treinos, água e p
 - `manifest.webmanifest` — manifesto PWA
 - `sw.js` — service worker para cache da casca do app
 - `icon-192.png` e `icon-512.png` — ícones do PWA
+- `privacidade.html` — política de privacidade exigida pelo Google para publicar o app
 - `gerar-icones.html` — utilitário local que gerou os dois ícones (opcional)
 - `.gitignore` — impede o envio de backups `.json` e outros arquivos pessoais
 
