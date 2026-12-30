@@ -1,0 +1,25 @@
+{
+  "name": "Metas 2027 — Rumo a 2028",
+  "short_name": "Metas 2027",
+  "description": "Painel pessoal de metas em português para finanças, estudos, oratória, treinos, água e peso, com dados salvos no seu próprio Google Drive.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,3421 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Metas 2027 — Rumo a 2028</title>
+  <meta name="description" content="Painel pessoal de metas em português, com visual escuro. Registra finanças (entradas, saídas, cofre e empréstimos), estudos de vocabulário e oratória, treinos, água e peso, com dados sincronizados no seu próprio Google Drive." />
+  <meta name="theme-color" content="#0b1120" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            canvas: '#0b1120',
+            surface: '#111a2e',
+            card: '#162036',
+            cardhover: '#1c2942',
+            borderdark: '#2c3d5e',
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@0.500.0/dist/umd/lucide.min.js"></script>
+  <!-- Configuração local do Client ID -->
+  <script src="./config.js"></script>
+  <!-- Google Identity Services -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    body {
+      background-color: #0b1120;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: clip;
+    }
+    /* Alto contraste para inputs e selects */
+    input, select, textarea {
+      color: #f8fafc !important;
+      background-color: #0f172a;
+      border-color: #334155;
+      color-scheme: dark;
+    }
+    /* 16px no celular: evita o zoom automático do iPhone ao tocar no campo */
+    @media (max-width: 640px) {
+      input, select, textarea { font-size: 16px !important; }
+    }
+    input, select, textarea { min-width: 0; }
+    /* Enquanto os dados não chegam, nada pode ser alterado */
+    .not-ready main, .not-ready .quick-bar, .not-ready .needs-data { opacity: .35; pointer-events: none; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+    input::placeholder, textarea::placeholder {
+      color: #94a3b8 !important;
+      opacity: 1;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35);
+    }
+    /* Animação suave entre abas */
+    .tab-panel {
+      animation: fadeSlideIn 0.2s ease-out;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Toast */
+    .toast-enter {
+      animation: toastIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    /* Hide scrollbar for mobile nav */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="not-ready min-h-screen flex flex-col bg-[#0b1120] text-slate-50 selection:bg-blue-500/30 selection:text-white">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none items-center sm:items-end"></div>
+
+  <!-- Tela de Entrada (Antes do Login) -->
+  <section id="auth-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-[#162036] border border-[#2c3d5e] rounded-3xl max-w-md w-full p-7 sm:p-8 shadow-2xl text-center space-y-6">
+      <div class="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 via-blue-500 to-purple-500 flex items-center justify-center shadow-lg shadow-blue-500/25">
+        <i data-lucide="compass" class="w-9 h-9 text-white"></i>
+      </div>
+      <div class="space-y-2">
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          Metas 2027 <span class="text-blue-400 font-semibold">— Rumo a 2028</span>
+        </h1>
+        <p class="text-sm text-slate-300 leading-relaxed">
+          Seus dados ficam salvos em uma planilha privada no seu próprio Google Drive, sincronizados entre celular e computador.
+        </p>
+      </div>
+
+      <!-- Aviso caso CLIENT_ID ainda não tenha sido configurado -->
+      <div id="config-warning" class="hidden text-left bg-amber-500/15 border border-amber-500/40 rounded-2xl p-4 text-xs sm:text-sm text-amber-100 space-y-1.5">
+        <p class="font-bold flex items-center gap-2 text-amber-200">
+          <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+          Configuração pendente
+        </p>
+        <p>Edite o arquivo <code class="px-1.5 py-0.5 rounded bg-slate-900 text-amber-200">config.js</code> e substitua <code class="px-1.5 py-0.5 rounded bg-slate-900 text-amber-200">COLE_AQUI</code> pelo seu ID do cliente OAuth do Google Cloud.</p>
+      </div>
+
+      <div id="auth-error-box" class="hidden text-left bg-rose-500/15 border border-rose-500/40 rounded-2xl p-3.5 text-xs sm:text-sm text-rose-200"></div>
+
+      <div id="auth-actions" class="space-y-3">
+        <button id="btn-google-login" onclick="startGoogleLogin(false)" class="w-full py-3.5 px-5 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-sm sm:text-base transition flex items-center justify-center gap-3 shadow-lg active:scale-[0.99]">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.63v3.01h3.88c2.27-2.09 3.54-5.17 3.54-8.88z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.01c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.1A11.99 11.99 0 0 0 12 24z"/>
+            <path fill="#FBBC05" d="M5.28 14.28A7.22 7.22 0 0 1 4.9 12c0-.79.14-1.56.38-2.28V6.62H1.29A11.99 11.99 0 0 0 0 12c0 1.94.46 3.77 1.29 5.38l3.99-3.1z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0A11.99 11.99 0 0 0 1.29 6.62l3.99 3.1c.95-2.85 3.6-4.97 6.72-4.97z"/>
+          </svg>
+          <span>Entrar com Google</span>
+        </button>
+        <p class="text-[11px] text-slate-400">
+          O app pede acesso apenas à planilha criada por ele no seu Drive.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal Planilha na Lixeira -->
+  <div id="trash-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="bg-[#162036] border border-[#2c3d5e] rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="p-2.5 rounded-xl bg-amber-500/20 text-amber-300 shrink-0">
+          <i data-lucide="trash-2" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-lg font-bold text-white">Planilha encontrada na lixeira</h3>
+          <p class="text-sm text-slate-200 mt-1 leading-relaxed">
+            Encontramos sua planilha <strong>Metas 2027 — dados</strong> na lixeira do Google Drive. Você pode restaurá-la pelo Drive ou criar uma planilha nova do zero.
+          </p>
+        </div>
+      </div>
+      <div class="flex flex-col gap-2.5 pt-2">
+        <a id="trash-drive-link" href="https://drive.google.com/drive/trash" target="_blank" rel="noopener noreferrer"
+          class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold text-center transition">
+          Abrir Lixeira do Google Drive
+        </a>
+        <button onclick="retryAfterTrashRestore()" class="w-full py-2.5 px-4 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-sm font-semibold transition">
+          Já restaurei, tentar novamente
+        </button>
+        <button onclick="createFreshAfterTrash()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-200 text-sm font-bold transition">
+          Criar uma planilha nova
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Minhas Metas / Primeiro Acesso -->
+  <div id="goals-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-[#162036] border border-[#2c3d5e] rounded-2xl max-w-md w-full p-6 shadow-2xl my-auto">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 id="goals-modal-title" class="text-lg font-bold text-white">Minhas metas</h3>
+          <p id="goals-modal-sub" class="text-xs text-slate-300 mt-0.5">Os campos de peso são opcionais.</p>
+        </div>
+        <button id="goals-modal-close" onclick="closeGoalsModal()" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-700 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="form-goals" class="space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="goal-weight-start" class="block text-xs font-semibold text-slate-200 mb-1">Peso inicial (kg)</label>
+            <input type="number" step="0.1" min="20" max="350" id="goal-weight-start" placeholder="Opcional"
+              class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600 focus:border-blue-400" />
+          </div>
+          <div>
+            <label for="goal-weight-target" class="block text-xs font-semibold text-slate-200 mb-1">Meta de peso (kg)</label>
+            <input type="number" step="0.1" min="20" max="350" id="goal-weight-target" placeholder="Opcional"
+              class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600 focus:border-blue-400" />
+          </div>
+        </div>
+        <div>
+          <label for="goal-workouts" class="block text-xs font-semibold text-slate-200 mb-1">Treinos no ano</label>
+          <input type="number" step="1" min="1" max="1000" id="goal-workouts" required
+            class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600 focus:border-amber-400" />
+        </div>
+        <div>
+          <label for="goal-savings" class="block text-xs font-semibold text-slate-200 mb-1">Meta de economia no ano (R$)</label>
+          <input type="number" step="0.01" min="1" id="goal-savings" required
+            class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600 focus:border-emerald-400" />
+        </div>
+        <div>
+          <label for="goal-water" class="block text-xs font-semibold text-slate-200 mb-1">Meta de água por dia (ml)</label>
+          <input type="number" step="1" min="500" max="15000" id="goal-water" required
+            class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600 focus:border-blue-400" />
+        </div>
+        <div class="flex justify-end gap-2.5 pt-2">
+          <button type="button" id="goals-modal-skip" onclick="skipOnboardingGoals()" class="hidden px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-sm font-semibold transition">
+            Usar padrões
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold transition">
+            Salvar metas
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-[#162036] border border-[#2c3d5e] rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-start gap-3 mb-4">
+        <div class="p-2.5 rounded-xl bg-rose-500/20 text-rose-300 shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="confirm-title" class="text-lg font-bold text-white">Confirmar ação</h3>
+          <p id="confirm-message" class="text-sm text-slate-200 mt-1 leading-relaxed">Tem certeza que deseja continuar?</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-3 mt-6">
+        <button id="confirm-cancel" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-sm font-semibold transition">
+          Cancelar
+        </button>
+        <button id="confirm-ok" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Action Modal -->
+  <div id="quick-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-[#162036] border border-[#2c3d5e] rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="quick-modal-title" class="text-lg font-bold text-white">Ação Rápida</h3>
+        <button onclick="closeQuickModal()" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-700 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="quick-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- App Shell (exibido após login) -->
+  <div id="app-shell" class="hidden min-h-screen flex-col">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-40 bg-[#0b1120]/95 backdrop-blur-md border-b border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between h-16 sm:h-20 gap-2 sm:gap-3">
+          <!-- Brand -->
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-emerald-500 via-blue-500 to-purple-500 flex items-center justify-center shadow-lg shadow-blue-500/20 shrink-0">
+              <i data-lucide="compass" class="w-5 h-5 sm:w-6 sm:h-6 text-white"></i>
+            </div>
+            <div class="min-w-0">
+              <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-white truncate">
+                Metas 2027 <span class="text-blue-400 font-semibold">— Rumo a 2028</span>
+              </h1>
+              <div class="text-xs text-slate-300 flex items-center gap-1.5 flex-wrap" role="status">
+                <span id="sync-dot" class="w-2 h-2 rounded-full shrink-0 bg-amber-400"></span>
+                <span id="sync-text" class="truncate max-w-[180px] sm:max-w-xs">Carregando…</span>
+                <button id="btn-reconnect" onclick="startGoogleLogin(true)" class="hidden ml-1 px-2 py-0.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-[11px] transition shrink-0">
+                  Reconectar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <!-- Desktop Tabs -->
+            <nav class="hidden lg:flex items-center gap-1 bg-[#162036] p-1 rounded-2xl border border-[#2c3d5e]" aria-label="Abas Principais">
+              <button data-tab="overview" class="nav-tab px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+                <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                <span>Visão Geral</span>
+              </button>
+              <button data-tab="finance" class="nav-tab px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+                <i data-lucide="wallet" class="w-4 h-4"></i>
+                <span>Vida Financeira</span>
+              </button>
+              <button data-tab="study" class="nav-tab px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+                <i data-lucide="mic" class="w-4 h-4"></i>
+                <span>Vocabulário & Oratória</span>
+              </button>
+              <button data-tab="fitness" class="nav-tab px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+                <i data-lucide="dumbbell" class="w-4 h-4"></i>
+                <span>Treinos & Saúde</span>
+              </button>
+            </nav>
+
+            <!-- Botão Minhas metas -->
+            <button onclick="openGoalsModal(false)" title="Minhas metas" class="needs-data px-2.5 sm:px-3 py-2 rounded-xl bg-[#162036] hover:bg-[#1c2942] border border-[#2c3d5e] text-slate-200 hover:text-white text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
+              <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+              <span class="hidden sm:inline">Minhas metas</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mobile Tabs -->
+        <nav class="lg:hidden flex items-center gap-1.5 pb-3 overflow-x-auto no-scrollbar" aria-label="Abas Mobile">
+          <button data-tab="overview" class="nav-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            <span>Visão Geral</span>
+          </button>
+          <button data-tab="finance" class="nav-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="wallet" class="w-4 h-4"></i>
+            <span>Vida Financeira</span>
+          </button>
+          <button data-tab="study" class="nav-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="mic" class="w-4 h-4"></i>
+            <span>Vocabulário & Oratória</span>
+          </button>
+          <button data-tab="fitness" class="nav-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="dumbbell" class="w-4 h-4"></i>
+            <span>Treinos & Saúde</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- PAINEL FIXO NO TOPO: ÁGUA E TREINO (VISÍVEL EM TODAS AS ABAS) -->
+    <section aria-label="Acesso rápido Água e Treino" class="quick-bar bg-[#0f172a]/95 border-b border-slate-800 shadow-lg">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+          <!-- Card Fixo: Água do Dia -->
+          <div class="bg-[#162036] border border-blue-500/40 rounded-2xl p-3.5 sm:p-4 flex flex-col gap-2.5 shadow-md">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <div class="p-2 rounded-xl bg-blue-500/20 text-blue-300 shrink-0">
+                  <i data-lucide="droplets" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-blue-300">Água do Dia</span>
+                    <span id="top-water-date" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">Hoje</span>
+                  </div>
+                  <p class="text-base sm:text-lg font-extrabold text-white leading-tight">
+                    <span id="top-water-current">0</span>
+                    <span class="text-xs sm:text-sm font-medium text-slate-300">/ <span id="top-water-goal">3.000</span> ml</span>
+                    <span id="top-water-pct" class="ml-1.5 text-xs font-bold text-blue-300">0%</span>
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 grow sm:grow-0 [&>button]:grow [&>button]:min-h-[44px]">
+                <button onclick="addWater(-250)" title="Desfazer 250ml" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold transition active:scale-95">
+                  -250ml
+                </button>
+                <button onclick="addWater(250)" class="px-3.5 py-2 rounded-xl bg-blue-500/25 hover:bg-blue-500/35 border border-blue-400/60 text-blue-100 text-xs sm:text-sm font-extrabold transition active:scale-95">
+                  +250ml
+                </button>
+                <button onclick="addWater(500)" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-extrabold transition active:scale-95 shadow-sm">
+                  +500ml
+                </button>
+              </div>
+            </div>
+            <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+              <div id="top-water-bar" class="h-full bg-gradient-to-r from-blue-600 via-blue-400 to-cyan-300 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Card Fixo: Treino de Hoje & Meta Anual -->
+          <div class="bg-[#162036] border border-amber-500/40 rounded-2xl p-3.5 sm:p-4 flex flex-col gap-2.5 shadow-md">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2 min-w-0">
+                <div class="p-2 rounded-xl bg-amber-500/20 text-amber-300 shrink-0">
+                  <i data-lucide="dumbbell" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Treinos 2027</span>
+                    <span id="top-workout-pct" class="text-[11px] font-bold text-amber-200 bg-amber-500/15 px-2 py-0.5 rounded-full">0%</span>
+                  </div>
+                  <p class="text-base sm:text-lg font-extrabold text-white leading-tight">
+                    <span id="top-workout-count">0</span>
+                    <span class="text-xs sm:text-sm font-medium text-slate-300">/ <span id="top-workout-goal">200</span> treinos</span>
+                  </p>
+                </div>
+              </div>
+              <button id="btn-top-workout-today" onclick="toggleTodayWorkout()" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 active:scale-95 shadow-sm shrink-0">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                <span>Registrar Treino Hoje</span>
+              </button>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <div class="flex-1 h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+                <div id="top-workout-bar" class="h-full bg-gradient-to-r from-amber-500 via-orange-400 to-yellow-300 rounded-full transition-all duration-300" style="width: 0%"></div>
+              </div>
+              <!-- Mini indicadores da semana (Seg a Dom) -->
+              <div id="top-workout-week-dots" class="flex items-center gap-1 shrink-0" title="Semana atual (Seg a Dom)"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+      <!-- ==================== ABA 1: VISÃO GERAL ==================== -->
+      <section id="tab-overview" class="tab-panel space-y-6">
+        <!-- Banner Visão 2028 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+          <!-- Casa Própria 2028 -->
+          <div onclick="switchTab('finance')" class="cursor-pointer bg-gradient-to-br from-[#162036] to-[#0f292a] border border-emerald-500/40 hover:border-emerald-400 rounded-2xl p-5 sm:p-6 shadow-xl transition">
+            <div class="flex items-start justify-between gap-3 mb-3">
+              <div>
+                <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-300">
+                  <i data-lucide="home" class="w-3.5 h-3.5"></i> Visão 2028
+                </span>
+                <h2 class="text-lg sm:text-xl font-extrabold text-white mt-1">Meta Casa Própria 2028</h2>
+                <p class="text-xs sm:text-sm text-slate-200 mt-0.5">Alimentada diretamente pelo Cofre de Economia Financeira.</p>
+              </div>
+              <span id="v28-house-pct" class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-500/40 text-xs font-extrabold shrink-0">0%</span>
+            </div>
+            <div class="w-full h-3.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700/80">
+              <div id="v28-house-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-300 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div class="flex items-center justify-between mt-2.5 text-xs sm:text-sm">
+              <span class="text-slate-200">Guardado: <strong id="v28-house-saved" class="text-emerald-300">R$ 0,00</strong></span>
+              <span class="text-slate-300">Meta: <strong id="v28-house-goal" class="text-white">R$ 20.000,00</strong></span>
+            </div>
+          </div>
+
+          <!-- Promoção 2028 -->
+          <div onclick="switchTab('study')" class="cursor-pointer bg-gradient-to-br from-[#162036] to-[#231942] border border-purple-500/40 hover:border-purple-400 rounded-2xl p-5 sm:p-6 shadow-xl transition">
+            <div class="flex items-start justify-between gap-3 mb-3">
+              <div>
+                <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-purple-300">
+                  <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Visão 2028
+                </span>
+                <h2 class="text-lg sm:text-xl font-extrabold text-white mt-1">Meta Promoção 2028</h2>
+                <p class="text-xs sm:text-sm text-slate-200 mt-0.5">Índice de consistência: estudos/oratória + disciplina nos treinos.</p>
+              </div>
+              <span id="v28-promo-pct" class="px-3 py-1 rounded-full bg-purple-500/20 text-purple-200 border border-purple-500/40 text-xs font-extrabold shrink-0">0%</span>
+            </div>
+            <div class="w-full h-3.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700/80">
+              <div id="v28-promo-bar" class="h-full bg-gradient-to-r from-purple-500 via-indigo-400 to-blue-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5 text-xs sm:text-sm">
+              <span class="text-slate-200">Estudo/Oratória: <strong id="v28-promo-study" class="text-purple-300">0 sessões</strong></span>
+              <span class="text-slate-200">Treinos: <strong id="v28-promo-workouts" class="text-amber-300">0 / 200</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 KPIs Principais dos Pilares 2027 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <!-- Saldo Devedor -->
+          <div onclick="switchTab('finance')" class="cursor-pointer bg-[#162036] hover:bg-[#1c2942] border border-[#2c3d5e] rounded-2xl p-5 transition shadow-lg">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-rose-300">Saldo Devedor</span>
+              <div class="p-2 rounded-xl bg-rose-500/15 text-rose-300"><i data-lucide="landmark" class="w-5 h-5"></i></div>
+            </div>
+            <p id="kpi-loans-balance" class="text-2xl font-extrabold text-white">R$ 0,00</p>
+            <p id="kpi-loans-sub" class="text-xs text-slate-300 mt-1.5">Empréstimos ativos: 0</p>
+          </div>
+
+          <!-- Economia Acumulada -->
+          <div onclick="switchTab('finance')" class="cursor-pointer bg-[#162036] hover:bg-[#1c2942] border border-[#2c3d5e] rounded-2xl p-5 transition shadow-lg">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">Economia Acumulada</span>
+              <div class="p-2 rounded-xl bg-emerald-500/15 text-emerald-300"><i data-lucide="piggy-bank" class="w-5 h-5"></i></div>
+            </div>
+            <p id="kpi-savings" class="text-2xl font-extrabold text-emerald-300">R$ 0,00</p>
+            <p id="kpi-savings-sub" class="text-xs text-slate-300 mt-1.5">Meta anual: R$ 20.000,00</p>
+          </div>
+
+          <!-- Treinos no Ano -->
+          <div onclick="switchTab('fitness')" class="cursor-pointer bg-[#162036] hover:bg-[#1c2942] border border-[#2c3d5e] rounded-2xl p-5 transition shadow-lg">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Treinos em 2027</span>
+              <div class="p-2 rounded-xl bg-amber-500/15 text-amber-300"><i data-lucide="flame" class="w-5 h-5"></i></div>
+            </div>
+            <p class="text-2xl font-extrabold text-white"><span id="kpi-workouts">0</span> <span class="text-base font-semibold text-slate-300">/ <span id="kpi-workouts-goal">200</span></span></p>
+            <p id="kpi-workouts-sub" class="text-xs text-amber-300 mt-1.5 font-medium">0,0% concluído (~3,8/sem)</p>
+          </div>
+
+          <!-- Peso Atual -->
+          <div onclick="switchTab('fitness')" class="cursor-pointer bg-[#162036] hover:bg-[#1c2942] border border-[#2c3d5e] rounded-2xl p-5 transition shadow-lg">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-blue-300">Peso Atual</span>
+              <div class="p-2 rounded-xl bg-blue-500/15 text-blue-300"><i data-lucide="scale" class="w-5 h-5"></i></div>
+            </div>
+            <p id="kpi-weight" class="text-2xl font-extrabold text-white">—</p>
+            <p id="kpi-weight-sub" class="text-xs text-slate-300 mt-1.5">Defina sua meta de peso</p>
+          </div>
+        </div>
+
+        <!-- Painel de Ações Rápidas -->
+        <div class="bg-[#162036] border border-[#2c3d5e] rounded-2xl p-5 shadow-lg">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-200 mb-3.5 flex items-center gap-2">
+            <i data-lucide="zap" class="w-4 h-4 text-amber-400"></i> Ações Rápidas
+          </h3>
+          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+            <button onclick="addWorkout(1)" class="flex items-center justify-center gap-2 px-3 py-3.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-200 font-bold text-sm transition active:scale-95">
+              <i data-lucide="dumbbell" class="w-4 h-4 shrink-0"></i>
+              <span>+1 Treino Hoje</span>
+            </button>
+            <button onclick="addWater(250)" class="flex items-center justify-center gap-2 px-3 py-3.5 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/50 text-blue-200 font-bold text-sm transition active:scale-95">
+              <i data-lucide="droplet" class="w-4 h-4 shrink-0"></i>
+              <span>+250ml Água</span>
+            </button>
+            <button onclick="addWater(500)" class="flex items-center justify-center gap-2 px-3 py-3.5 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/50 text-blue-200 font-bold text-sm transition active:scale-95">
+              <i data-lucide="glass-water" class="w-4 h-4 shrink-0"></i>
+              <span>+500ml Água</span>
+            </button>
+            <button onclick="openQuickOratoryModal()" class="flex items-center justify-center gap-2 px-3 py-3.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/50 text-purple-200 font-bold text-sm transition active:scale-95">
+              <i data-lucide="mic" class="w-4 h-4 shrink-0"></i>
+              <span>+ Oratória</span>
+            </button>
+            <button onclick="openQuickWordModal()" class="flex items-center justify-center gap-2 px-3 py-3.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/50 text-indigo-200 font-bold text-sm transition active:scale-95">
+              <i data-lucide="book-plus" class="w-4 h-4 shrink-0"></i>
+              <span>+ Nova Palavra</span>
+            </button>
+            <button onclick="openQuickExpenseModal()" class="flex items-center justify-center gap-2 px-3 py-3.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-emerald-200 font-bold text-sm transition active:scale-95">
+              <i data-lucide="receipt" class="w-4 h-4 shrink-0"></i>
+              <span>+ Lançamento</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Resumo Visual Semanal (Treinos + Água) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Check-ins de Treino Seg-Dom -->
+          <div class="bg-[#162036] border border-[#2c3d5e] rounded-2xl p-5 shadow-lg">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i data-lucide="calendar-check" class="w-4 h-4 text-amber-400"></i>
+                Treinos na Semana (Seg–Dom)
+              </h3>
+              <span id="ov-workout-week-count" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-200">0 / 7 dias</span>
+            </div>
+            <div id="ov-workout-week-grid" class="grid grid-cols-7 gap-1.5 sm:gap-2"></div>
+          </div>
+
+          <!-- Meta Diária de Água -->
+          <div class="bg-[#162036] border border-[#2c3d5e] rounded-2xl p-5 shadow-lg flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i data-lucide="droplets" class="w-4 h-4 text-blue-400"></i>
+                Meta Diária de Água
+              </h3>
+              <span id="ov-water-date" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-800 text-slate-200 border border-slate-700">Hoje</span>
+            </div>
+            <div>
+              <div class="flex items-baseline justify-between mb-2">
+                <span class="text-2xl sm:text-3xl font-extrabold text-white"><span id="ov-water-current">0</span> <span class="text-sm font-medium text-slate-300">/ <span id="ov-water-goal">3.000</span> ml</span></span>
+                <span id="ov-water-pct" class="text-sm font-extrabold text-blue-300">0%</span>
+              </div>
+              <div class="w-full h-3.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+                <div id="ov-water-bar" class="h-full bg-gradient-to-r from-blue-600 to-cyan-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ABA 2: VIDA FINANCEIRA ==================== -->
+      <section id="tab-finance" class="tab-panel hidden space-y-6">
+        <div>
+          <h2 class="text-2xl font-extrabold text-white flex items-center gap-2.5">
+            <span class="p-2 rounded-xl bg-emerald-500/20 text-emerald-300"><i data-lucide="wallet" class="w-5 h-5"></i></span>
+            Vida Financeira — Fluxo de Caixa
+          </h2>
+          <p class="text-sm text-slate-300 mt-1">Anote tudo o que entra e sai para acompanhar seu saldo real, quitar empréstimos e construir o cofre da Casa 2028.</p>
+        </div>
+
+        <!-- Cards de Resumo: Entradas, Saídas e Saldo Atual -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-[#162036] border border-emerald-500/40 rounded-2xl p-5 shadow-lg">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">Total de Entradas</span>
+              <div class="p-2 rounded-xl bg-emerald-500/15 text-emerald-300"><i data-lucide="arrow-down-left" class="w-4 h-4"></i></div>
+            </div>
+            <p id="cf-total-in" class="text-2xl sm:text-3xl font-extrabold text-emerald-300">R$ 0,00</p>
+            <p id="cf-count-in" class="text-xs text-slate-300 mt-1">0 lançamentos de entrada</p>
+          </div>
+
+          <div class="bg-[#162036] border border-rose-500/40 rounded-2xl p-5 shadow-lg">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-rose-300">Total de Saídas</span>
+              <div class="p-2 rounded-xl bg-rose-500/15 text-rose-300"><i data-lucide="arrow-up-right" class="w-4 h-4"></i></div>
+            </div>
+            <p id="cf-total-out" class="text-2xl sm:text-3xl font-extrabold text-rose-300">R$ 0,00</p>
+            <p class="text-xs text-slate-300 mt-1">
+              Essencial: <strong id="cf-ess-inline" class="text-emerald-200">R$ 0,00</strong> • Supérfluo: <strong id="cf-sup-inline" class="text-amber-300">R$ 0,00</strong>
+            </p>
+          </div>
+
+          <div class="bg-[#162036] border border-blue-500/40 rounded-2xl p-5 shadow-lg">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-blue-300">Saldo Atual (E - S)</span>
+              <div class="p-2 rounded-xl bg-blue-500/15 text-blue-300"><i data-lucide="scale" class="w-4 h-4"></i></div>
+            </div>
+            <p id="cf-balance" class="text-2xl sm:text-3xl font-extrabold text-white">R$ 0,00</p>
+            <p id="cf-balance-status" class="text-xs text-slate-300 mt-1">Fluxo equilibrado</p>
+          </div>
+        </div>
+
+        <!-- Fluxo de Caixa (Formulário Rápido) & Cofre -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Formulário Rápido de Entradas e Saídas -->
+          <div class="bg-[#162036] border border-[#2c3d5e] rounded-2xl p-5 sm:p-6 shadow-lg">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-base font-bold text-white flex items-center gap-2">
+                <i data-lucide="plus-circle" class="w-5 h-5 text-emerald-400"></i>
+                Registrar Movimentação
+              </h3>
+            </div>
+
+            <form id="form-transaction" class="space-y-3">
+              <div class="grid grid-cols-2 gap-2.5">
+                <select id="tx-type" onchange="updateTxCategoryOptions()" class="rounded-xl px-3 py-2.5 text-sm font-bold border border-slate-600 focus:border-emerald-400">
+                  <option value="Saída">Saída (Gasto)</option>
+                  <option value="Entrada">Entrada (Receita)</option>
+                </select>
+                <select id="tx-cat" class="rounded-xl px-3 py-2.5 text-sm border border-slate-600 focus:border-emerald-400">
+                  <option value="Essencial">Essencial</option>
+                  <option value="Supérfluo">Supérfluo</option>
+                </select>
+              </div>
+              <input type="text" id="tx-desc" placeholder="Descrição (ex: Mercado, Salário, Uber...)" required
+                class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600 focus:border-emerald-400" />
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <input type="number" step="0.01" min="0.01" id="tx-amount" placeholder="Valor (R$)" required
+                  class="rounded-xl px-3.5 py-2.5 text-sm border border-slate-600 focus:border-emerald-400" />
+                <input type="date" id="tx-date" required
+                  class="rounded-xl px-3.5 py-2.5 text-sm border border-slate-600 focus:border-emerald-400" />
+                <button type="submit" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition flex items-center justify-center gap-1.5">
+                  <i data-lucide="plus" class="w-4 h-4"></i> Lançar
+                </button>
+              </div>
+            </form>
+
+            <!-- Barra Essencial vs Supérfluo -->
+            <div class="mt-5 pt-4 border-t border-slate-700/80">
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="text-emerald-300 font-semibold">Essencial: <span id="fin-ess-sum">R$ 0,00</span></span>
+                <span class="text-rose-300 font-semibold">Supérfluo: <span id="fin-sup-sum">R$ 0,00</span> (<span id="fin-sup-pct">0%</span>)</span>
+              </div>
+              <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden flex border border-slate-700">
+                <div id="fin-ess-bar" class="h-full bg-emerald-500 transition-all duration-500" style="width: 100%"></div>
+                <div id="fin-sup-bar" class="h-full bg-rose-500 transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cofre de Economia -->
+          <div class="bg-[#162036] border border-[#2c3d5e] rounded-2xl p-5 sm:p-6 shadow-lg flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                  <i data-lucide="piggy-bank" class="w-5 h-5 text-emerald-400"></i>
+                  Cofre de Economia (Rumo à Casa 2028)
+                </h3>
+                <span id="fin-savings-pct" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-200">0%</span>
+              </div>
+
+              <div class="flex items-baseline justify-between mb-2">
+                <div>
+                  <p class="text-xs text-slate-300">Total Economizado</p>
+                  <p id="fin-savings-total" class="text-2xl sm:text-3xl font-extrabold text-emerald-300">R$ 0,00</p>
+                </div>
+                <div class="text-right">
+                  <p class="text-xs text-slate-300">Meta Anual 2027</p>
+                  <p id="fin-savings-goal-label" class="text-base sm:text-lg font-bold text-white">R$ 20.000,00</p>
+                </div>
+              </div>
+
+              <div class="w-full h-3.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700 mb-5">
+                <div id="fin-savings-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-300 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+
+              <form id="form-deposit" class="flex flex-col sm:flex-row gap-2.5 mb-4">
+                <input type="number" step="0.01" min="0.01" id="input-deposit" placeholder="Valor do depósito/aporte (R$)" required
+                  class="flex-1 rounded-xl px-4 py-2.5 text-sm border border-slate-600 focus:border-emerald-400" />
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition flex items-center justify-center gap-1.5">
+                  <i data-lucide="plus" class="w-4 h-4"></i> Depositar
+                </button>
+              </form>
+              <details id="deposits-box" class="mb-4 hidden">
+                <summary class="text-xs font-semibold text-slate-200 cursor-pointer py-2">Ver depósitos</summary>
+                <div id="deposits-list" class="space-y-2 max-h-40 overflow-y-auto pr-1 mt-2"></div>
+              </details>
+            </div>
+
+            <div class="pt-4 border-t border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <label for="input-savings-goal" class="text-xs font-medium text-slate-200">Editar Meta Anual (R$):</label>
+              <div class="flex gap-2">
+                <input type="number" step="0.01" min="1" id="input-savings-goal"
+                  class="w-36 rounded-xl px-3 py-1.5 text-sm border border-slate-600 focus:border-emerald-400" />
+                <button onclick="saveSavingsGoal()" class="px-3.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold transition">
+                  Salvar Meta
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lista de Lançamentos com Filtro -->
+        <div class="bg-[#162036] border border-[#2c3d5e] rounded-2xl p-5 sm:p-6 shadow-lg">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="list" class="w-5 h-5 text-emerald-400"></i>
+              Extrato de Entradas e Saídas
+            </h3>
+            <div class="flex items-center gap-1.5 bg-[#0f172a] p-1 rounded-xl border border-slate-700 w-fit">
+              <button onclick="setTxFilter('Todos')" data-txfilter="Todos" class="tx-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Todos</button>
+              <button onclick="setTxFilter('Entrada')" data-txfilter="Entrada" class="tx-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Entradas</button>
+              <button onclick="setTxFilter('Saída')" data-txfilter="Saída" class="tx-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Saídas</button>
+            </div>
+          </div>
+          <div id="expenses-list" class="space-y-2.5 max-h-96 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- Quitação de Empréstimos -->
+        <div class="bg-[#162036] border border-[#2c3d5e] rounded-2xl p-5 sm:p-6 shadow-lg">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div>
+              <h3 class="text-base font-bold text-white flex items-center gap-2">
+                <i data-lucide="landmark" class="w-5 h-5 text-emerald-400"></i>
+                Quitação de Empréstimos
+              </h3>
+              <p class="text-xs text-slate-300 mt-0.5">Cadastre cada empréstimo e marque as parcelas pagas para reduzir o saldo devedor.</p>
+            </div>
+            <div class="flex flex-wrap gap-2 text-xs">
+              <span class="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-200 border border-rose-500/30 font-bold">
+                Saldo Devedor: <span id="loans-balance-total">R$ 0,00</span>
+              </span>
+              <span class="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-200 border border-emerald-500/30 font-bold">
+                Já Pago: <span id="loans-paid-total">R$ 0,00</span>
+              </span>
+            </div>
+          </div>
+
+          <form id="form-loan" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 mb-6 bg-[#0f172a] p-4 rounded-xl border border-slate-700">
+            <input type="text" id="loan-name" placeholder="Nome (ex: Banco X)" required
+              class="lg:col-span-2 rounded-xl px-3.5 py-2.5 text-sm border border-slate-600 focus:border-emerald-400" />
+            <input type="number" step="0.01" min="0.01" id="loan-installment-val" placeholder="Valor da Parcela (R$)" required
+              class="rounded-xl px-3.5 py-2.5 text-sm border border-slate-600 focus:border-emerald-400" />
+            <input type="number" min="1" id="loan-total-inst" placeholder="Total Parcelas" required
+              class="rounded-xl px-3.5 py-2.5 text-sm border border-slate-600 focus:border-emerald-400" />
+            <input type="number" min="0" id="loan-paid-inst" placeholder="Pagas" value="0" required
+              class="rounded-xl px-3.5 py-2.5 text-sm border border-slate-600 focus:border-emerald-400" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition flex items-center justify-center gap-1.5">
+              <i data-lucide="plus" class="w-4 h-4"></i> Cadastrar
+            </button>
+          </form>
+
+          <div id="loans-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- ==================== ABA 3: VOCABULÁRIO & ORATÓRIA ==================== -->
+      <section id="tab-study" class="tab-panel hidden space-y-6">
+        <div>
+          <h2 class="text-2xl font-extrabold text-white flex items-center gap-2.5">
+            <span class="p-2 rounded-xl bg-purple-500/20 text-purple-300"><i data-lucide="mic" class="w-5 h-5"></i></span>
+            Vocabulário & Oratória
+          </h2>
+          <p class="text-sm text-slate-300 mt-1">Desenvolva comunicação de alto nível para conquistar sua promoção em 2028.</p>
+        </div>
+
+        <!-- Rotina Semanal de Estudos -->
+        <div class="bg-[#162036] border border-[#2c3d5e] rounded-2xl p-5 sm:p-6 shadow-lg">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 class="text-base font-bold text-white flex items-center gap-2">
+                <i data-lucide="calendar-days" class="w-5 h-5 text-purple-400"></i>
+                Rotina Semanal de Estudos (Seg–Dom)
+              </h3>
+              <p class="text-xs text-slate-300 mt-0.5">Toque nos dias em que você estudou. A semana recomeça sozinha na segunda.</p>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <span class="px-3 py-1.5 rounded-xl bg-purple-500/20 border border-purple-500/40 text-xs font-bold text-purple-200">
+                Total acumulado: <span id="study-total-days">0</span> dias
+              </span>
+            </div>
+          </div>
+          <div id="study-week-grid" class="grid grid-cols-7 gap-1.5 sm:gap-2.5"></div>
+        </div>
+
+        <!-- Tracker de Prática de Oratória -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="bg-[#162036] border border-[#2c3d5e] rounded-2xl p-5 sm:p-6 shadow-lg h-fit">
+            <h3 class="text-base font-bold text-white mb-4 flex items-center gap-2">
+              <i data-lucide="mic" class="w-5 h-5 text-purple-400"></i>
+              Registrar Prática de Oratória
+            </h3>
+            <form id="form-oratory" class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-200 mb-1">Tipo de Prática</label>
+                <select id="ora-type" class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600 focus:border-purple-400">
+                  <option value="Leitura em voz alta">Leitura em voz alta</option>
+                  <option value="Gravação de vídeo">Gravação de vídeo</option>
+                  <option value="Reunião/Apresentação">Reunião/Apresentação</option>
+                  <option value="Pitch">Pitch</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-200 mb-1">Duração (minutos)</label>
+                <input type="number" min="1" id="ora-minutes" placeholder="Ex: 15" required
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600 focus:border-purple-400" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-200 mb-1">Anotação / Autoavaliação</label>
+                <textarea id="ora-note" rows="3" placeholder="Como foi sua dicção, postura, ritmo e clareza?"
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600 focus:border-purple-400 resize-none"></textarea>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-sm font-bold transition flex items-center justify-center gap-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i> Salvar Prática
+              </button>
+            </form>
+          </div>
+
+          <div class="lg:col-span-2 bg-[#162036] border border-[#2c3d5e] rounded-2xl p-5 sm:p-6 shadow-lg">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h3 class="text-base font-bold text-white flex items-center gap-2">
+                <i data-lucide="history" class="w-5 h-5 text-purple-400"></i>
+                Práticas de Oratória
+              </h3>
+              <div class="flex gap-2 text-xs font-bold">
+                <span class="px-3 py-1.5 rounded-xl bg-purple-500/20 text-purple-200 border border-purple-500/30">
+                  <span id="ora-total-sessions">0</span> sessões
+                </span>
+                <span class="px-3 py-1.5 rounded-xl bg-indigo-500/20 text-indigo-200 border border-indigo-500/30">
+                  <span id="ora-total-minutes">0</span> minutos
+                </span>
+              </div>
+            </div>
+            <div id="oratory-list" class="space-y-3 max-h-96 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <!-- Diário de Vocabulário -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="bg-[#162036] border border-[#2c3d5e] rounded-2xl p-5 sm:p-6 shadow-lg h-fit">
+            <h3 class="text-base font-bold text-white mb-4 flex items-center gap-2">
+              <i data-lucide="book-plus" class="w-5 h-5 text-indigo-400"></i>
+              Nova Palavra
+            </h3>
+            <form id="form-word" class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-200 mb-1">Palavra</label>
+                <input type="text" id="word-term" placeholder="Ex: Eloquência" required
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600 focus:border-indigo-400" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-200 mb-1">Significado</label>
+                <textarea id="word-meaning" rows="2" placeholder="Definição clara e objetiva..." required
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600 focus:border-indigo-400 resize-none"></textarea>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-200 mb-1">Exemplo de uso em frase</label>
+                <textarea id="word-example" rows="2" placeholder="Frase real usando a palavra..." required
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600 focus:border-indigo-400 resize-none"></textarea>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold transition flex items-center justify-center gap-2">
+                <i data-lucide="bookmark-plus" class="w-4 h-4"></i> Adicionar ao Diário
+              </button>
+            </form>
+          </div>
+
+          <div class="lg:col-span-2 bg-[#162036] border border-[#2c3d5e] rounded-2xl p-5 sm:p-6 shadow-lg">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <h3 class="text-base font-bold text-white flex items-center gap-2">
+                <i data-lucide="library" class="w-5 h-5 text-indigo-400"></i>
+                Diário de Vocabulário (<span id="words-count">0</span>)
+              </h3>
+              <div class="relative w-full sm:w-64">
+                <i data-lucide="search" class="w-4 h-4 text-slate-300 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="word-search" placeholder="Filtrar palavras..."
+                  class="w-full rounded-xl pl-9 pr-3 py-2 text-sm border border-slate-600 focus:border-indigo-400" />
+              </div>
+            </div>
+            <div id="words-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-96 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ABA 4: TREINOS & SAÚDE ==================== -->
+      <section id="tab-fitness" class="tab-panel hidden space-y-6">
+        <div>
+          <h2 class="text-2xl font-extrabold text-white flex items-center gap-2.5">
+            <span class="p-2 rounded-xl bg-amber-500/20 text-amber-300"><i data-lucide="dumbbell" class="w-5 h-5"></i></span>
+            Treinos & Saúde
+          </h2>
+          <p id="fit-subtitle" class="text-sm text-slate-300 mt-1">Meta de 200 treinos em 2027, hidratação diária e acompanhamento de peso.</p>
+        </div>
+
+        <!-- Contador Anual de Treinos -->
+        <div class="bg-[#162036] border border-[#2c3d5e] rounded-2xl p-5 sm:p-6 shadow-lg">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Meta Anual 2027</span>
+              <div class="flex items-baseline gap-2.5 mt-1">
+                <span id="fit-workouts-count" class="text-4xl sm:text-5xl font-extrabold text-white">0</span>
+                <span class="text-lg font-bold text-slate-300">/ <span id="fit-workouts-goal">200</span> treinos</span>
+              </div>
+              <p class="text-xs text-slate-200 mt-1">Média necessária: <strong class="text-amber-300">~<span id="fit-workouts-weekly">3,8</span> treinos por semana</strong></p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span id="fit-workouts-pct" class="px-3.5 py-2 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-200 text-sm font-extrabold">0,0% concluído</span>
+              <button onclick="addWorkout(-1)" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-sm font-bold transition active:scale-95">
+                -1
+              </button>
+              <button onclick="addWorkout(1)" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-extrabold transition flex items-center gap-1.5 active:scale-95">
+                <i data-lucide="plus" class="w-4 h-4"></i> +1 Treino
+              </button>
+            </div>
+          </div>
+
+          <div class="w-full h-4 bg-slate-900 rounded-full overflow-hidden border border-slate-700 mb-6">
+            <div id="fit-workouts-bar" class="h-full bg-gradient-to-r from-amber-500 via-orange-400 to-yellow-300 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+
+          <!-- Check-in Semanal -->
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">Check-in Semanal de Treinos (Seg–Dom)</h3>
+              <span class="text-xs text-slate-300">Recomeça na segunda</span>
+            </div>
+            <div id="fit-workout-week-grid" class="grid grid-cols-7 gap-1.5 sm:gap-2.5"></div>
+          </div>
+        </div>
+
+        <!-- Hidratação & Peso -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Hidratação Diária -->
+          <div class="bg-[#162036] border border-[#2c3d5e] rounded-2xl p-5 sm:p-6 shadow-lg flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                  <i data-lucide="droplets" class="w-5 h-5 text-blue-400"></i>
+                  Hidratação Diária
+                </h3>
+                <button onclick="resetWaterToday()" class="text-xs font-semibold px-3 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 transition">
+                  Zerar Hoje
+                </button>
+              </div>
+
+              <div class="bg-[#0f172a] border border-slate-700 rounded-2xl p-5 text-center mb-5">
+                <p id="fit-water-date" class="text-xs font-semibold text-blue-300 mb-1">Hoje</p>
+                <div class="text-4xl font-extrabold text-white">
+                  <span id="fit-water-current">0</span> <span class="text-base font-medium text-slate-300">/ <span id="fit-water-goal">3.000</span> ml</span>
+                </div>
+                <p id="fit-water-pct" class="text-sm font-bold text-blue-300 mt-1">0% da meta diária</p>
+                <div class="w-full h-4 bg-slate-800 rounded-full overflow-hidden border border-slate-700 mt-4">
+                  <div id="fit-water-bar" class="h-full bg-gradient-to-r from-blue-600 via-blue-400 to-cyan-300 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2.5 mb-5">
+                <button onclick="addWater(250)" class="py-3 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/50 text-blue-100 font-bold text-sm transition active:scale-95">
+                  +250 ml
+                </button>
+                <button onclick="addWater(500)" class="py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm transition active:scale-95">
+                  +500 ml
+                </button>
+                <button onclick="addWater(-250)" class="py-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm transition active:scale-95">
+                  -250 ml
+                </button>
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <label for="input-water-goal" class="text-xs font-medium text-slate-200">Meta diária (ml):</label>
+              <div class="flex gap-2">
+                <input type="number" step="1" min="500" id="input-water-goal"
+                  class="w-32 rounded-xl px-3 py-1.5 text-sm border border-slate-600 focus:border-blue-400" />
+                <button onclick="saveWaterGoal()" class="px-3.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold transition">
+                  Salvar
+                </button>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-300 mt-2">Reinicia automaticamente quando a data do dispositivo muda.</p>
+          </div>
+
+          <!-- Evolução de Peso -->
+          <div class="bg-[#162036] border border-[#2c3d5e] rounded-2xl p-5 sm:p-6 shadow-lg flex flex-col">
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <h3 class="text-base font-bold text-white flex items-center gap-2">
+                <i data-lucide="scale" class="w-5 h-5 text-blue-400"></i>
+                <span id="fit-weight-title">Evolução de Peso</span>
+              </h3>
+              <span id="fit-weight-lost-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-200 shrink-0"></span>
+            </div>
+
+            <!-- Estado quando peso inicial/meta não definidos -->
+            <div id="weight-unset-box" class="hidden bg-[#0f172a] border border-dashed border-slate-600 rounded-xl p-4 text-center mb-4 space-y-2.5">
+              <p class="text-sm font-semibold text-slate-200">Defina sua meta de peso</p>
+              <p class="text-xs text-slate-400">Informe peso inicial e meta em Minhas metas para acompanhar a barra de progresso e o gráfico.</p>
+              <button onclick="openGoalsModal(false)" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition">
+                Definir meta de peso
+              </button>
+            </div>
+
+            <!-- Resumo e gráfico quando meta de peso está definida -->
+            <div id="weight-goal-section">
+              <div class="grid grid-cols-3 gap-2.5 mb-4 text-center">
+                <div class="bg-[#0f172a] border border-slate-700 rounded-xl p-2.5">
+                  <p class="text-[11px] text-slate-300 uppercase">Inicial</p>
+                  <p id="fit-weight-start" class="text-base font-bold text-white mt-0.5">—</p>
+                </div>
+                <div class="bg-[#0f172a] border border-blue-500/50 rounded-xl p-2.5">
+                  <p class="text-[11px] text-blue-300 uppercase font-bold">Atual</p>
+                  <p id="fit-weight-current" class="text-lg font-extrabold text-white mt-0.5">—</p>
+                </div>
+                <div class="bg-[#0f172a] border border-emerald-500/40 rounded-xl p-2.5">
+                  <p class="text-[11px] text-emerald-300 uppercase font-bold">Meta</p>
+                  <p id="fit-weight-target" class="text-base font-bold text-emerald-300 mt-0.5">—</p>
+                </div>
+              </div>
+
+              <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden border border-slate-700 mb-1.5">
+                <div id="fit-weight-bar" class="h-full bg-gradient-to-r from-blue-500 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+              <p id="fit-weight-remaining" class="text-xs text-slate-200 mb-4"></p>
+
+              <!-- Gráfico SVG simples da evolução de peso -->
+              <div id="weight-chart-box" class="bg-[#0f172a] border border-slate-700 rounded-xl p-3 mb-4">
+                <svg id="weight-chart-svg" viewBox="0 0 360 110" class="w-full h-24 overflow-visible"></svg>
+              </div>
+            </div>
+
+            <!-- Registrar nova pesagem -->
+            <form id="form-weight" class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-4">
+              <input type="date" id="weight-date" required
+                class="rounded-xl px-3 py-2.5 text-sm border border-slate-600 focus:border-blue-400" />
+              <input type="number" step="0.1" min="20" max="350" id="weight-val" placeholder="Peso (kg)" required
+                class="rounded-xl px-3 py-2.5 text-sm border border-slate-600 focus:border-blue-400" />
+              <button type="submit" class="py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold transition">
+                Registrar
+              </button>
+            </form>
+
+            <!-- Histórico de pesagens -->
+            <div class="flex-1">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">Histórico de Pesagens</h4>
+              <div id="weight-history-list" class="space-y-2 max-h-40 overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Rodapé -->
+    <footer class="border-t border-slate-800 bg-[#0b1120] mt-8">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-300">
+        <div class="text-center sm:text-left">
+          <strong class="text-white">Metas 2027 — Rumo a 2028</strong> • <span id="footer-user-label">Dados salvos no seu Google Drive.</span>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <div class="needs-data flex flex-wrap items-center justify-center gap-2">
+            <a id="btn-open-sheet" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-200 font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Abrir minha planilha
+            </a>
+            <button onclick="openGoalsModal(false)" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Minhas metas
+            </button>
+            <button onclick="exportBackupJSON()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Exportar Backup (JSON)
+            </button>
+            <button onclick="document.getElementById('import-file').click()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i> Importar Backup
+            </button>
+            <input type="file" id="import-file" accept=".json,application/json" class="hidden" aria-label="Arquivo de backup" />
+            <button onclick="confirmResetAll()" class="px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Zerar Dados (Início 01/01/2027)
+            </button>
+          </div>
+          <button id="btn-install" onclick="installApp()" class="hidden px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold transition">
+            Instalar app
+          </button>
+          <button onclick="requestSignOut()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 hover:text-white font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Sair
+          </button>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- JavaScript -->
+  <script>
+    const DAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+    const SCOPE = 'https://www.googleapis.com/auth/drive.file';
+    const EMAIL_STORAGE_KEY = 'metas2027_login_hint';
+    const DEFAULT_WORKOUT_GOAL = 200;
+    const DEFAULT_SAVINGS_GOAL = 20000;
+    const DEFAULT_WATER_GOAL = 3000;
+
+    const LISTS = ['transactions', 'loans', 'deposits', 'oratory', 'words', 'weights', 'days'];
+    const ALL_SHEETS = ['settings', ...LISTS];
+    const SHEETS_SCHEMA = {
+      settings: ['id', 'updatedAt', 'deletedAt', 'savingsGoal', 'waterGoalMl', 'workoutGoal', 'weightStart', 'weightTarget', 'oldWorkouts', 'oldStudyDays'],
+      transactions: ['id', 'updatedAt', 'deletedAt', 'at', 'date', 'type', 'category', 'description', 'amount'],
+      loans: ['id', 'updatedAt', 'deletedAt', 'at', 'name', 'installmentValue', 'totalInstallments', 'paidInstallments'],
+      deposits: ['id', 'updatedAt', 'deletedAt', 'at', 'date', 'amount', 'note'],
+      oratory: ['id', 'updatedAt', 'deletedAt', 'at', 'date', 'type', 'minutes', 'note'],
+      words: ['id', 'updatedAt', 'deletedAt', 'at', 'date', 'term', 'meaning', 'example'],
+      weights: ['id', 'updatedAt', 'deletedAt', 'at', 'date', 'weight'],
+      days: ['id', 'updatedAt', 'deletedAt', 'water', 'workouts', 'study']
+    };
+
+    const DATE_FIELDS = new Set(['date']);
+    const NUMERIC_FIELDS = new Set([
+      'at', 'amount', 'installmentValue', 'totalInstallments', 'paidInstallments',
+      'minutes', 'weight', 'water', 'workouts',
+      'savingsGoal', 'waterGoalMl', 'workoutGoal', 'weightStart', 'weightTarget',
+      'oldWorkouts', 'oldStudyDays'
+    ]);
+
+    function icons() { window.lucide?.createIcons(); }
+
+    function toISO(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function getTodayISO() { return toISO(new Date()); }
+
+    // Datas (Seg a Dom) da semana atual
+    function weekISO() {
+      const d = new Date();
+      const back = (d.getDay() + 6) % 7;
+      return DAYS.map((_, i) => toISO(new Date(d.getFullYear(), d.getMonth(), d.getDate() - back + i)));
+    }
+
+    function formatDateBR(iso) {
+      if (!iso) return '';
+      const p = String(iso).split('-');
+      return escapeHTML(p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso);
+    }
+
+    function formatBRL(v) {
+      return (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatKg(v) {
+      return (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    }
+
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    const isSafeId = v => /^[\w-]+$/.test(String(v || ''));
+    const cleanId = v => String(v ?? '').replace(/[^\w-]/g, '').slice(0, 80);
+    const isDay = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
+
+    function newId(prefix) {
+      return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function colToLetter(n) {
+      let s = '';
+      while (n > 0) {
+        const m = (n - 1) % 26;
+        s = String.fromCharCode(65 + m) + s;
+        n = Math.floor((n - 1) / 26);
+      }
+      return s || 'A';
+    }
+
+    // Converte número serial do Google Sheets ou texto para AAAA-MM-DD
+    function normalizeDateValue(val) {
+      if (val === '' || val === null || val === undefined) return '';
+      if (typeof val === 'number' && Number.isFinite(val) && val > 20000 && val < 100000) {
+        const ms = Date.UTC(1899, 11, 30) + Math.round(val) * 86400000;
+        const d = new Date(ms);
+        return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+      }
+      const s = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      if (br) return `${br[3]}-${br[2]}-${br[1]}`;
+      return s;
+    }
+
+    function parseBool(val) {
+      if (val === true || val === 1) return true;
+      if (val === false || val === 0 || val === '' || val == null) return false;
+      const s = String(val).trim().toLowerCase();
+      return s === 'true' || s === '1' || s === 'sim';
+    }
+
+    // ==================== CAMADA GOOGLE (GIS + DRIVE + SHEETS) ====================
+    const server = {};
+    ALL_SHEETS.forEach(s => server[s] = {});
+    const loaded = new Set();
+    const pending = new Map();
+    const inflight = new Map();
+
+    let tokenClient = null;
+    let accessToken = null;
+    let tokenExpiresAt = 0;
+    let currentUser = null; // { email, name }
+    let spreadsheetId = null;
+    let spreadsheetUrl = '';
+    let isLoggedIn = false;
+    let ready = false;
+    let needsReconnect = false;
+    let syncProblem = '';
+    let flushing = false;
+    let reading = false;
+    let onboardingChecked = false;
+    let onboardingActive = false;
+    let trashedFileInfo = null;
+    let sessionSeq = 0;
+    let accountVerified = false; // só lê/grava depois de confirmar de qual conta é o token
+    let initializingSeq = -1;    // evita duas buscas/criações de planilha ao mesmo tempo
+    let flushCount = 0;
+    let backoffAttempt = 0;
+    let flushTimer = null;
+    let pollTimer = null;
+    let retryTimer = null;
+    let expiryTimer = null;
+
+    const keyOf = (list, id) => `${list}/${id}`;
+
+    function isClientIdValid() {
+      const id = window.APP_CONFIG && typeof window.APP_CONFIG.CLIENT_ID === 'string'
+        ? window.APP_CONFIG.CLIENT_ID.trim()
+        : '';
+      return Boolean(id) && !id.includes('COLE_AQUI');
+    }
+
+    function getSavedEmail() {
+      try { return localStorage.getItem(EMAIL_STORAGE_KEY) || ''; } catch (e) { return ''; }
+    }
+
+    function setSavedEmail(email) {
+      try {
+        if (email) localStorage.setItem(EMAIL_STORAGE_KEY, email);
+        else localStorage.removeItem(EMAIL_STORAGE_KEY);
+      } catch (e) {}
+    }
+
+    function initGoogleTokenClient() {
+      if (tokenClient) return true;
+      if (!window.google?.accounts?.oauth2) return false;
+      tokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: window.APP_CONFIG.CLIENT_ID.trim(),
+        scope: SCOPE,
+        callback: onToken,
+        error_callback: onTokenError
+      });
+      return true;
+    }
+
+    // Chamado direto do clique do usuário (sem await antes) para não bloquear o popup
+    function startGoogleLogin(isReconnect) {
+      if (!isClientIdValid()) {
+        showAuthError('Configure o CLIENT_ID no arquivo config.js antes de entrar.');
+        return;
+      }
+      if (!initGoogleTokenClient()) {
+        const msg = 'Serviço de login do Google ainda carregando. Verifique sua internet e tente novamente.';
+        if (isLoggedIn) showToast(msg, 'error');
+        else showAuthError(msg);
+        return;
+      }
+      hideAuthError();
+      const hint = (currentUser && currentUser.email) || getSavedEmail();
+      if (isReconnect && hint) {
+        tokenClient.requestAccessToken({ prompt: '', login_hint: hint });
+      } else {
+        tokenClient.requestAccessToken({ prompt: 'select_account' });
+      }
+    }
+
+    function onTokenError(err) {
+      const type = err && err.type ? err.type : 'unknown';
+      let msg = 'Não foi possível concluir o login com o Google.';
+      if (type === 'popup_failed_to_open') {
+        msg = 'O navegador bloqueou a janela de login. Permita popups para este site e tente novamente.';
+      } else if (type === 'popup_closed') {
+        msg = 'Janela de login fechada antes de concluir.';
+      }
+      if (isLoggedIn) {
+        showToast(msg, 'error');
+      } else {
+        showAuthError(msg);
+      }
+    }
+
+    function onToken(resp) {
+      if (!resp || resp.error) {
+        const detail = resp?.error_description || resp?.error || 'Autorização recusada.';
+        if (isLoggedIn) showToast(`Erro ao autenticar: ${detail}`, 'error');
+        else showAuthError(`Erro ao autenticar: ${detail}`);
+        return;
+      }
+
+      if (!window.google.accounts.oauth2.hasGrantedAllScopes(resp, SCOPE)) {
+        const msg = 'É necessário autorizar o acesso à planilha do app no Google Drive para continuar.';
+        if (isLoggedIn) showToast(msg, 'error');
+        else showAuthError(msg);
+        return;
+      }
+
+      const expiresIn = Math.max(60, Number(resp.expires_in) || 3600);
+      accessToken = resp.access_token;
+      accountVerified = false;
+      tokenExpiresAt = Date.now() + expiresIn * 1000;
+      needsReconnect = false;
+      syncProblem = '';
+      backoffAttempt = 0;
+      clearTimeout(retryTimer);
+      retryTimer = null;
+      scheduleTokenExpiryNotice(expiresIn);
+
+      if (!isLoggedIn) {
+        isLoggedIn = true;
+        showAppShell();
+      }
+      showSync();
+      completeSessionBootstrap(sessionSeq);
+    }
+
+    function scheduleTokenExpiryNotice(expiresInSec) {
+      clearTimeout(expiryTimer);
+      // Avisa perto do vencimento (3 minutos antes, ou metade do tempo se for menor)
+      const leadSec = expiresInSec > 240 ? expiresInSec - 180 : Math.floor(expiresInSec * 0.7);
+      const seq = sessionSeq;
+      expiryTimer = setTimeout(() => {
+        if (seq !== sessionSeq || !isLoggedIn) return;
+        needsReconnect = true;
+        showSync();
+        showToast('Sua sessão está perto de vencer. Toque em Reconectar.', 'amber');
+      }, Math.max(10000, leadSec * 1000));
+    }
+
+    async function completeSessionBootstrap(seq) {
+      try {
+        const about = await googleApiFetch('https://www.googleapis.com/drive/v3/about?fields=user', {}, seq);
+        if (seq !== sessionSeq) return;
+        const user = about && about.user ? about.user : {};
+        const newEmail = user.emailAddress || '';
+        const newName = user.displayName || newEmail;
+
+        // Se o usuário reconectou usando outra conta, isola completamente a sessão anterior
+        if (currentUser && currentUser.email && newEmail && currentUser.email.toLowerCase() !== newEmail.toLowerCase()) {
+          seq = ++sessionSeq; // descarta respostas ainda em trânsito da conta anterior
+          flushing = false;
+          reading = false;
+          resetSessionDataOnly();
+          scheduleTokenExpiryNotice(Math.max(60, (tokenExpiresAt - Date.now()) / 1000));
+        }
+
+        accountVerified = true;
+        currentUser = { email: newEmail, name: newName };
+        if (newEmail) setSavedEmail(newEmail);
+        updateFooterUser();
+
+        if (!spreadsheetId || !ready) {
+          await initSpreadsheetSession(seq);
+        } else {
+          // Reconexão bem-sucedida com dados já carregados: retoma fila e leitura
+          startPolling();
+          if (pending.size > 0) scheduleFlush();
+          else pollAll(seq);
+        }
+      } catch (err) {
+        handleApiError(err, 'bootstrap', seq);
+      }
+    }
+
+    async function googleApiFetch(url, options = {}, seq = sessionSeq) {
+      if (seq !== sessionSeq) throw Object.assign(new Error('Sessão encerrada'), { aborted: true });
+      if (!accessToken) throw Object.assign(new Error('Token ausente'), { status: 401 });
+
+      const headers = new Headers(options.headers || {});
+      headers.set('Authorization', `Bearer ${accessToken}`);
+      if (options.body && !headers.has('Content-Type')) {
+        headers.set('Content-Type', 'application/json');
+      }
+
+      let res;
+      try {
+        res = await fetch(url, { ...options, headers });
+      } catch (networkErr) {
+        throw Object.assign(new Error('Sem conexão com a internet.'), { isNetwork: true });
+      }
+
+      if (seq !== sessionSeq) throw Object.assign(new Error('Sessão encerrada'), { aborted: true });
+
+      let data = null;
+      const text = await res.text();
+      if (text) {
+        try { data = JSON.parse(text); } catch (e) { data = { raw: text }; }
+      }
+
+      if (!res.ok) {
+        const apiErr = data && data.error ? data.error : {};
+        const firstErr = Array.isArray(apiErr.errors) && apiErr.errors[0] ? apiErr.errors[0] : {};
+        const detail = Array.isArray(apiErr.details) ? apiErr.details.find(d => d && d.reason) : null;
+        const reason = firstErr.reason || detail?.reason || apiErr.status || '';
+        const message = apiErr.message || `Erro HTTP ${res.status}`;
+        throw Object.assign(new Error(message), { status: res.status, reason, data });
+      }
+
+      return data;
+    }
+
+    async function searchDriveFiles(trashed, seq) {
+      const q = `appProperties has { key='app' and value='metas2027' } and trashed=${trashed ? 'true' : 'false'}`;
+      const url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&orderBy=createdTime&fields=${encodeURIComponent('files(id,name,createdTime,webViewLink)')}`;
+      const res = await googleApiFetch(url, { method: 'GET' }, seq);
+      return Array.isArray(res?.files) ? res.files : [];
+    }
+
+    async function createSpreadsheetFile(seq) {
+      const url = `https://www.googleapis.com/drive/v3/files?fields=${encodeURIComponent('id,webViewLink')}`;
+      return googleApiFetch(url, {
+        method: 'POST',
+        body: JSON.stringify({
+          name: 'Metas 2027 — dados',
+          mimeType: 'application/vnd.google-apps.spreadsheet',
+          appProperties: { app: 'metas2027' }
+        })
+      }, seq);
+    }
+
+    async function initSpreadsheetSession(seq) {
+      if (!accountVerified || seq !== sessionSeq || initializingSeq === seq) return;
+      initializingSeq = seq;
+      syncProblem = '';
+      showSync();
+      try {
+        // 1. Procurar planilha ativa (só cria se resposta 200 com lista vazia)
+        const activeFiles = await searchDriveFiles(false, seq);
+        if (seq !== sessionSeq) return;
+
+        if (activeFiles.length > 0) {
+          spreadsheetId = activeFiles[0].id;
+          spreadsheetUrl = activeFiles[0].webViewLink || `https://docs.google.com/spreadsheets/d/${spreadsheetId}`;
+          await ensureTabsAndInitialLoad(seq);
+          return;
+        }
+
+        // Lista vazia: verificar na lixeira
+        const trashedFiles = await searchDriveFiles(true, seq);
+        if (seq !== sessionSeq) return;
+
+        if (trashedFiles.length > 0) {
+          trashedFileInfo = trashedFiles[0];
+          openTrashModal(trashedFileInfo);
+          syncProblem = 'Planilha na lixeira do Drive.';
+          showSync();
+          return;
+        }
+
+        // 2. Criar planilha nova e refazer a busca para escolher a mais antiga
+        await createAndSelectOldestSpreadsheet(seq);
+      } catch (err) {
+        handleApiError(err, 'find', seq);
+      } finally {
+        if (initializingSeq === seq) initializingSeq = -1;
+      }
+    }
+
+    async function createAndSelectOldestSpreadsheet(seq) {
+      const created = await createSpreadsheetFile(seq);
+      if (seq !== sessionSeq) return;
+      const recheck = await searchDriveFiles(false, seq);
+      if (seq !== sessionSeq) return;
+      const chosen = recheck.length > 0 ? recheck[0] : created;
+      spreadsheetId = chosen.id;
+      spreadsheetUrl = chosen.webViewLink || `https://docs.google.com/spreadsheets/d/${spreadsheetId}`;
+      await ensureTabsAndInitialLoad(seq);
+    }
+
+    async function ensureTabsAndInitialLoad(seq) {
+      // 3. Garantir as 8 abas e cabeçalhos na linha 1
+      const metaUrl = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}?fields=sheets.properties`;
+      const meta = await googleApiFetch(metaUrl, { method: 'GET' }, seq);
+      if (seq !== sessionSeq) return;
+
+      const existingTitles = new Set((meta?.sheets || []).map(s => s.properties?.title));
+      const missing = ALL_SHEETS.filter(name => !existingTitles.has(name));
+
+      if (missing.length > 0) {
+        const batchUrl = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}:batchUpdate`;
+        await googleApiFetch(batchUrl, {
+          method: 'POST',
+          body: JSON.stringify({
+            requests: missing.map(title => ({ addSheet: { properties: { title } } }))
+          })
+        }, seq);
+        if (seq !== sessionSeq) return;
+      }
+
+      // Ler todas as abas; se alguma estiver sem cabeçalho na linha 1, gravar cabeçalho
+      const batchResp = await sheetsBatchGet(ALL_SHEETS, seq);
+      if (seq !== sessionSeq) return;
+
+      const headerWrites = [];
+      const valueRanges = batchResp?.valueRanges || [];
+      ALL_SHEETS.forEach((sheet, idx) => {
+        const values = valueRanges[idx]?.values || [];
+        const firstRow = values[0] || [];
+        const hasIdCol = firstRow.some(h => String(h || '').trim() === 'id');
+        if (!hasIdCol) {
+          const cols = SHEETS_SCHEMA[sheet];
+          headerWrites.push({
+            range: `${sheet}!A1:${colToLetter(cols.length)}1`,
+            values: [cols]
+          });
+        }
+      });
+
+      if (headerWrites.length > 0) {
+        const writeHeadersUrl = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values:batchUpdate`;
+        await googleApiFetch(writeHeadersUrl, {
+          method: 'POST',
+          body: JSON.stringify({
+            valueInputOption: 'RAW',
+            data: headerWrites
+          })
+        }, seq);
+        if (seq !== sessionSeq) return;
+      }
+
+      applyBatchGetToServer(ALL_SHEETS, batchResp);
+      ALL_SHEETS.forEach(s => loaded.add(s));
+      ready = true;
+      syncProblem = '';
+      backoffAttempt = 0;
+      updateSheetLink();
+      derive();
+      renderAll();
+      showSync();
+      startPolling();
+
+      if (pending.size > 0) {
+        scheduleFlush();
+      }
+
+      // Primeiro acesso: se não houver linha de settings, mostrar formulário curto de metas
+      if (!onboardingChecked) {
+        onboardingChecked = true;
+        if (!view('settings').main) {
+          openGoalsModal(true);
+        }
+      }
+    }
+
+    async function sheetsBatchGet(sheetNames, seq = sessionSeq) {
+      const params = sheetNames.map(s => `ranges=${encodeURIComponent(`${s}!A:Z`)}`).join('&');
+      const url = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values:batchGet?${params}&valueRenderOption=UNFORMATTED_VALUE`;
+      return googleApiFetch(url, { method: 'GET' }, seq);
+    }
+
+    function parseSheetValues(sheetName, values) {
+      const fallbackHeaders = SHEETS_SCHEMA[sheetName];
+      if (!Array.isArray(values) || values.length === 0) {
+        return { headers: [...fallbackHeaders], activeRecords: {}, rawLatestRecords: {}, rowMap: {} };
+      }
+
+      const rawHeader = values[0].map(h => String(h ?? '').trim());
+      const headers = rawHeader.some(h => h === 'id') ? rawHeader : [...fallbackHeaders];
+      const colIdx = {};
+      headers.forEach((h, i) => {
+        if (h && !(h in colIdx)) colIdx[h] = i;
+      });
+
+      if (!('id' in colIdx)) {
+        return { headers: [...fallbackHeaders], activeRecords: {}, rawLatestRecords: {}, rowMap: {} };
+      }
+
+      const grouped = new Map();
+
+      for (let r = 1; r < values.length; r++) {
+        const row = values[r];
+        if (!Array.isArray(row) || row.length === 0) continue;
+
+        let rawId = row[colIdx.id];
+        if (rawId === '' || rawId === null || rawId === undefined) continue;
+        if (sheetName === 'days') rawId = normalizeDateValue(rawId);
+        const id = String(rawId).trim();
+
+        // Ignorar linhas inválidas sem quebrar o app
+        if (!isSafeId(id)) continue;
+        if (sheetName === 'days' && !isDay(id)) continue;
+
+        const rawUpd = 'updatedAt' in colIdx ? row[colIdx.updatedAt] : 0;
+        const updatedAt = Number(rawUpd) || 0;
+        const rawDel = 'deletedAt' in colIdx ? row[colIdx.deletedAt] : '';
+        const deletedAt = (rawDel !== '' && rawDel !== null && rawDel !== undefined) ? (Number(rawDel) || 1) : '';
+
+        const fields = {};
+        for (const [colName, idx] of Object.entries(colIdx)) {
+          if (colName === 'id' || colName === 'updatedAt' || colName === 'deletedAt') continue;
+          if (idx >= row.length) continue;
+          const cell = row[idx];
+          if (cell === '' || cell === null || cell === undefined) continue;
+
+          if (DATE_FIELDS.has(colName)) {
+            fields[colName] = normalizeDateValue(cell);
+          } else if (colName === 'study') {
+            fields[colName] = parseBool(cell);
+          } else if (NUMERIC_FIELDS.has(colName)) {
+            const n = Number(cell);
+            if (!Number.isNaN(n)) fields[colName] = n;
+          } else {
+            fields[colName] = String(cell);
+          }
+        }
+
+        if (!grouped.has(id)) grouped.set(id, []);
+        grouped.get(id).push({ rowNum: r + 1, updatedAt, deletedAt, fields });
+      }
+
+      const activeRecords = {};
+      const rawLatestRecords = {};
+      const rowMap = {};
+
+      for (const [id, entries] of grouped.entries()) {
+        // Juntar em ordem crescente de updatedAt: campos preenchidos da linha mais nova vencem
+        entries.sort((a, b) => (a.updatedAt - b.updatedAt) || (a.rowNum - b.rowNum));
+        const merged = {};
+        for (const entry of entries) {
+          for (const [k, v] of Object.entries(entry.fields)) {
+            if (v !== '' && v !== null && v !== undefined) {
+              merged[k] = v;
+            }
+          }
+        }
+        const newest = entries[entries.length - 1];
+        rowMap[id] = newest.rowNum;
+        rawLatestRecords[id] = merged;
+
+        // Ignorar registros com deletedAt preenchido na linha mais nova
+        if (!newest.deletedAt) {
+          activeRecords[id] = merged;
+        }
+      }
+
+      return { headers, activeRecords, rawLatestRecords, rowMap };
+    }
+
+    function applyBatchGetToServer(sheetNames, batchResp) {
+      const valueRanges = batchResp?.valueRanges || [];
+      sheetNames.forEach((sheet, idx) => {
+        const parsed = parseSheetValues(sheet, valueRanges[idx]?.values || []);
+        server[sheet] = parsed.activeRecords;
+      });
+    }
+
+    // ==================== LEITURA PERIÓDICA ====================
+    function startPolling() {
+      stopPolling();
+      pollTimer = setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          pollAll(sessionSeq);
+        }
+      }, 15000);
+    }
+
+    function stopPolling() {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+
+    async function pollAll(seq = sessionSeq) {
+      if (
+        seq !== sessionSeq ||
+        !isLoggedIn ||
+        !ready ||
+        !accessToken ||
+        !accountVerified ||
+        !spreadsheetId ||
+        needsReconnect ||
+        reading ||
+        flushing ||
+        document.visibilityState !== 'visible' ||
+        !navigator.onLine
+      ) {
+        return;
+      }
+
+      reading = true;
+      const flushCountAtStart = flushCount;
+      try {
+        const batchResp = await sheetsBatchGet(ALL_SHEETS, seq);
+        if (seq !== sessionSeq) return;
+        // Houve gravação durante a leitura: esta resposta pode estar velha, a próxima corrige
+        if (flushing || flushCount !== flushCountAtStart) return;
+        applyBatchGetToServer(ALL_SHEETS, batchResp);
+        backoffAttempt = 0;
+        syncProblem = '';
+        derive();
+        renderAll();
+        showSync();
+      } catch (err) {
+        handleApiError(err, 'read', seq);
+      } finally {
+        if (seq === sessionSeq) reading = false;
+      }
+    }
+
+    // ==================== FILA E GRAVAÇÃO EM LOTE ====================
+    // O que a tela mostra: dados da planilha + alterações locais ainda não confirmadas
+    function view(list) {
+      const out = { ...server[list] };
+      for (const queue of [inflight, pending]) {
+        for (const op of queue.values()) {
+          if (op.list !== list) continue;
+          if (op.del) delete out[op.id];
+          else out[op.id] = { ...(op.fresh ? {} : out[op.id]), ...op.patch };
+        }
+      }
+      return out;
+    }
+
+    function put(list, id, patch) {
+      if (!ready) return;
+      const safeId = cleanId(id);
+      if (!safeId) return;
+      const k = keyOf(list, safeId);
+      const old = pending.get(k);
+      const now = Date.now();
+      pending.set(k, old
+        ? { list, id: safeId, patch: { ...(old.del ? {} : old.patch), ...patch }, del: false, fresh: old.del || old.fresh, updatedAt: now }
+        : { list, id: safeId, patch: { ...patch }, del: false, fresh: false, updatedAt: now });
+      derive();
+      scheduleFlush();
+      showSync();
+    }
+
+    function remove(list, id) {
+      if (!ready) return;
+      const safeId = cleanId(id);
+      if (!safeId) return;
+      const now = Date.now();
+      pending.set(keyOf(list, safeId), { list, id: safeId, del: true, updatedAt: now, deletedAt: now });
+      derive();
+      scheduleFlush();
+      showSync();
+    }
+
+    function scheduleFlush() {
+      if (!ready || !isLoggedIn || !accessToken || !accountVerified || !spreadsheetId || needsReconnect || pending.size === 0) {
+        showSync();
+        return;
+      }
+      if (retryTimer) {
+        showSync();
+        return;
+      }
+      clearTimeout(flushTimer);
+      flushTimer = setTimeout(() => {
+        flushTimer = null;
+        flush(sessionSeq);
+      }, 800);
+      showSync();
+    }
+
+    function buildRowArray(headers, id, updatedAt, deletedAt, record) {
+      return headers.map(col => {
+        if (col === 'id') return id;
+        if (col === 'updatedAt') return updatedAt;
+        if (col === 'deletedAt') return deletedAt;
+        const v = record[col];
+        if (v === undefined || v === null) return '';
+        return v;
+      });
+    }
+
+    async function flush(seq = sessionSeq) {
+      if (
+        seq !== sessionSeq ||
+        flushing ||
+        !isLoggedIn ||
+        !ready ||
+        !accessToken ||
+        !accountVerified ||
+        !spreadsheetId ||
+        needsReconnect ||
+        pending.size === 0
+      ) {
+        showSync();
+        return;
+      }
+
+      if (!navigator.onLine) {
+        showSync();
+        return;
+      }
+
+      flushing = true;
+      flushCount++;
+      const batch = [];
+      for (const [k, op] of pending) {
+        inflight.set(k, op);
+        batch.push([k, op]);
+      }
+      pending.clear();
+      showSync();
+
+      try {
+        // 1. Ler apenas as abas afetadas para saber linha atual e dados mais recentes
+        const affectedSheets = [...new Set(batch.map(([, op]) => op.list))];
+        const batchResp = await sheetsBatchGet(affectedSheets, seq);
+        if (seq !== sessionSeq) return;
+
+        const parsedBySheet = {};
+        const headerFixes = [];
+        const valueRanges = batchResp?.valueRanges || [];
+
+        affectedSheets.forEach((sheet, idx) => {
+          const vals = valueRanges[idx]?.values || [];
+          const hasIdCol = (vals[0] || []).some(h => String(h || '').trim() === 'id');
+          if (!hasIdCol) {
+            const cols = SHEETS_SCHEMA[sheet];
+            headerFixes.push({
+              range: `${sheet}!A1:${colToLetter(cols.length)}1`,
+              values: [cols]
+            });
+          }
+          parsedBySheet[sheet] = parseSheetValues(sheet, vals);
+          // Atualiza espelho local com dados recém-lidos dessas abas
+          server[sheet] = { ...parsedBySheet[sheet].activeRecords };
+        });
+
+        if (headerFixes.length > 0) {
+          const headerUrl = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values:batchUpdate`;
+          await googleApiFetch(headerUrl, {
+            method: 'POST',
+            body: JSON.stringify({ valueInputOption: 'RAW', data: headerFixes })
+          }, seq);
+          if (seq !== sessionSeq) return;
+        }
+
+        // 2. Mesclar alterações sobre os dados recém-lidos
+        const updates = [];
+        const appendsBySheet = {};
+        const noopKeys = [];
+
+        for (const [k, op] of batch) {
+          const parsed = parsedBySheet[op.list];
+          const existingRow = parsed.rowMap[op.id];
+          const now = Math.max(Date.now(), op.updatedAt || 0);
+
+          if (op.del) {
+            if (!existingRow) {
+              noopKeys.push([k, op]);
+              continue;
+            }
+            const base = parsed.rawLatestRecords[op.id] || {};
+            const rowValues = buildRowArray(parsed.headers, op.id, now, op.deletedAt || now, base);
+            updates.push({ key: k, op, sheet: op.list, rowNum: existingRow, values: rowValues, finalObj: null });
+          } else {
+            const base = op.fresh ? {} : (parsed.activeRecords[op.id] || {});
+            const merged = { ...base, ...op.patch };
+            // Limpa campos opcionais definidos explicitamente como vazios
+            const cleanFinal = {};
+            for (const [fk, fv] of Object.entries(merged)) {
+              if (fv !== '' && fv !== null && fv !== undefined) cleanFinal[fk] = fv;
+            }
+            const rowValues = buildRowArray(parsed.headers, op.id, now, '', merged);
+            if (existingRow) {
+              updates.push({ key: k, op, sheet: op.list, rowNum: existingRow, values: rowValues, finalObj: cleanFinal });
+            } else {
+              if (!appendsBySheet[op.list]) appendsBySheet[op.list] = [];
+              appendsBySheet[op.list].push({ key: k, op, values: rowValues, finalObj: cleanFinal });
+            }
+          }
+        }
+
+        // Itens removidos que nem existiam na planilha
+        for (const [k, op] of noopKeys) {
+          delete server[op.list][op.id];
+          inflight.delete(k);
+        }
+
+        // 3. Atualizar itens existentes em lote (RAW)
+        if (updates.length > 0) {
+          const updateUrl = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values:batchUpdate`;
+          await googleApiFetch(updateUrl, {
+            method: 'POST',
+            body: JSON.stringify({
+              valueInputOption: 'RAW',
+              data: updates.map(u => ({
+                range: `${u.sheet}!A${u.rowNum}:${colToLetter(u.values.length)}${u.rowNum}`,
+                values: [u.values]
+              }))
+            })
+          }, seq);
+          if (seq !== sessionSeq) return;
+
+          for (const u of updates) {
+            if (u.op.del) delete server[u.sheet][u.op.id];
+            else server[u.sheet][u.op.id] = u.finalObj;
+            inflight.delete(u.key);
+          }
+        }
+
+        // 4. Inserir itens novos por aba (RAW + INSERT_ROWS)
+        for (const [sheet, items] of Object.entries(appendsBySheet)) {
+          const appendUrl = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(sheet)}!A1:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`;
+          await googleApiFetch(appendUrl, {
+            method: 'POST',
+            body: JSON.stringify({
+              values: items.map(item => item.values)
+            })
+          }, seq);
+          if (seq !== sessionSeq) return;
+
+          for (const item of items) {
+            server[sheet][item.op.id] = item.finalObj;
+            inflight.delete(item.key);
+          }
+        }
+
+        backoffAttempt = 0;
+        syncProblem = '';
+      } catch (err) {
+        if (seq !== sessionSeq) return;
+        // 5. Devolver à fila tudo o que não recebeu 2xx, preservando edições mais novas feitas durante o envio
+        for (const [k, op] of inflight) {
+          const later = pending.get(k);
+          if (!later) {
+            pending.set(k, op);
+          } else if (!later.del && !later.fresh) {
+            pending.set(k, {
+              ...op,
+              del: false,
+              fresh: op.del || op.fresh,
+              patch: { ...(op.patch || {}), ...later.patch },
+              updatedAt: Math.max(op.updatedAt || 0, later.updatedAt || 0)
+            });
+          }
+        }
+        inflight.clear();
+        handleApiError(err, 'write', seq);
+      } finally {
+        if (seq === sessionSeq) {
+          flushing = false;
+          derive();
+          renderAll();
+          showSync();
+          if (pending.size > 0 && !needsReconnect && !retryTimer && navigator.onLine) {
+            scheduleFlush();
+          }
+        }
+      }
+    }
+
+    function scheduleBackoffRetry(context, seq) {
+      if (retryTimer || seq !== sessionSeq) return;
+      const base = Math.min(64000, Math.pow(2, backoffAttempt) * 1000);
+      const jitter = Math.floor(Math.random() * 1000);
+      const delay = base + jitter;
+      backoffAttempt = Math.min(backoffAttempt + 1, 6);
+
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        if (seq !== sessionSeq || !isLoggedIn || needsReconnect) return;
+        if (!accountVerified) {
+          completeSessionBootstrap(seq);
+        } else if (!ready) {
+          initSpreadsheetSession(seq);
+        } else if (pending.size > 0) {
+          flush(seq);
+        } else if (context === 'read') {
+          pollAll(seq);
+        }
+      }, delay);
+    }
+
+    function handleApiError(err, context, seq) {
+      if (!err || err.aborted || seq !== sessionSeq) return;
+
+      if (err.isNetwork || !navigator.onLine) {
+        syncProblem = '';
+        scheduleBackoffRetry(context, seq);
+        showSync();
+        return;
+      }
+
+      if (err.status === 401) {
+        accessToken = null;
+        needsReconnect = true;
+        syncProblem = '';
+        showSync();
+        return;
+      }
+
+      if (err.status === 403) {
+        const reason = String(err.reason || '');
+        const isQuota = /rateLimitExceeded|RATE_LIMIT_EXCEEDED|userRateLimitExceeded|quotaExceeded|RESOURCE_EXHAUSTED/i.test(reason);
+        if (isQuota) {
+          syncProblem = 'Limite temporário atingido. Tentando novamente…';
+          scheduleBackoffRetry(context, seq);
+        } else if (/accessNotConfigured|SERVICE_DISABLED/i.test(reason)) {
+          syncProblem = 'Google Drive API ou Sheets API desativada no projeto.';
+        } else {
+          syncProblem = 'Sem permissão na planilha. Clique em Reconectar.';
+          needsReconnect = true;
+        }
+        showSync();
+        return;
+      }
+
+      if (err.status === 404 && (context === 'read' || context === 'write')) {
+        // Refazer a busca da seção 5.2 sem recriar direto
+        spreadsheetId = null;
+        spreadsheetUrl = '';
+        ready = false;
+        stopPolling();
+        syncProblem = 'Planilha não encontrada. Buscando novamente…';
+        showSync();
+        initSpreadsheetSession(seq);
+        return;
+      }
+
+      if (err.status === 429 || (err.status >= 500 && err.status < 600)) {
+        syncProblem = context === 'find'
+          ? 'Erro temporário ao buscar planilha. Tentando novamente…'
+          : 'Servidor do Google ocupado. Tentando novamente…';
+        scheduleBackoffRetry(context, seq);
+        showSync();
+        return;
+      }
+
+      syncProblem = err.message || 'Erro ao sincronizar.';
+      showSync();
+    }
+
+    window.addEventListener('online', () => {
+      if (!isLoggedIn || needsReconnect) return;
+      clearTimeout(retryTimer);
+      retryTimer = null;
+      backoffAttempt = 0;
+      syncProblem = '';
+      showSync();
+      if (!accountVerified && accessToken) {
+        completeSessionBootstrap(sessionSeq);
+      } else if (!ready && accessToken) {
+        initSpreadsheetSession(sessionSeq);
+      } else {
+        if (pending.size > 0) flush(sessionSeq);
+        pollAll(sessionSeq);
+      }
+    });
+
+    window.addEventListener('offline', () => {
+      if (isLoggedIn) showSync();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      checkDay();
+      if (document.visibilityState === 'visible' && isLoggedIn && ready && !needsReconnect) {
+        pollAll(sessionSeq);
+      }
+    });
+
+    window.addEventListener('beforeunload', e => {
+      if (pending.size + inflight.size > 0) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
+    // ==================== INTERFACE DE SESSÃO / LIXEIRA / SAIR ====================
+    function showAuthError(msg) {
+      const box = document.getElementById('auth-error-box');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function hideAuthError() {
+      const box = document.getElementById('auth-error-box');
+      box.classList.add('hidden');
+      box.textContent = '';
+    }
+
+    function showAuthScreen() {
+      document.getElementById('auth-screen').classList.remove('hidden');
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('flex');
+      const ok = isClientIdValid();
+      document.getElementById('config-warning').classList.toggle('hidden', ok);
+      document.getElementById('auth-actions').classList.toggle('hidden', !ok);
+      icons();
+    }
+
+    function showAppShell() {
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      document.getElementById('app-shell').classList.add('flex');
+      icons();
+    }
+
+    function updateFooterUser() {
+      const el = document.getElementById('footer-user-label');
+      if (currentUser && currentUser.email) {
+        el.textContent = `Conectado como ${currentUser.email}`;
+      } else {
+        el.textContent = 'Dados salvos no seu Google Drive.';
+      }
+    }
+
+    function updateSheetLink() {
+      const a = document.getElementById('btn-open-sheet');
+      if (spreadsheetUrl) {
+        a.href = spreadsheetUrl;
+        a.classList.remove('hidden');
+      } else {
+        a.href = '#';
+        a.classList.add('hidden');
+      }
+    }
+
+    function openTrashModal(file) {
+      const link = document.getElementById('trash-drive-link');
+      link.href = 'https://drive.google.com/drive/trash';
+      const m = document.getElementById('trash-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      icons();
+    }
+
+    function closeTrashModal() {
+      const m = document.getElementById('trash-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function retryAfterTrashRestore() {
+      closeTrashModal();
+      trashedFileInfo = null;
+      initSpreadsheetSession(sessionSeq);
+    }
+
+    async function createFreshAfterTrash() {
+      closeTrashModal();
+      trashedFileInfo = null;
+      const seq = sessionSeq;
+      try {
+        await createAndSelectOldestSpreadsheet(seq);
+      } catch (err) {
+        handleApiError(err, 'find', seq);
+      }
+    }
+
+    function resetSessionDataOnly() {
+      ALL_SHEETS.forEach(s => server[s] = {});
+      loaded.clear();
+      pending.clear();
+      inflight.clear();
+      spreadsheetId = null;
+      spreadsheetUrl = '';
+      ready = false;
+      onboardingChecked = false;
+      onboardingActive = false;
+      trashedFileInfo = null;
+      stopPolling();
+      clearTimeout(flushTimer); flushTimer = null;
+      clearTimeout(retryTimer); retryTimer = null;
+      updateSheetLink();
+      derive();
+      renderAll();
+    }
+
+    function requestSignOut() {
+      const unsaved = pending.size + inflight.size;
+      if (unsaved > 0) {
+        openConfirm(
+          'Sair com alterações pendentes?',
+          `Há ${unsaved} alteração(ões) ainda não salva(s) na planilha. Se sair agora, elas serão descartadas.`,
+          () => performSignOut(),
+          'Sair mesmo assim'
+        );
+      } else {
+        performSignOut();
+      }
+    }
+
+    function performSignOut() {
+      sessionSeq++;
+      accessToken = null;
+      accountVerified = false;
+      tokenExpiresAt = 0;
+      currentUser = null;
+      isLoggedIn = false;
+      needsReconnect = false;
+      syncProblem = '';
+      flushing = false;
+      reading = false;
+      backoffAttempt = 0;
+      clearTimeout(expiryTimer); expiryTimer = null;
+      setSavedEmail('');
+      closeTrashModal();
+      closeGoalsModal();
+      closeQuickModal();
+      resetSessionDataOnly();
+      updateFooterUser();
+      showSync();
+      showAuthScreen();
+    }
+
+    function showSync() {
+      const n = pending.size + inflight.size;
+      let text = 'Sincronizado', tone = 'bg-emerald-400';
+
+      if (!isLoggedIn) {
+        text = 'Entrar';
+        tone = 'bg-slate-400';
+      } else if (needsReconnect) {
+        text = n ? `Reconectar (${n} pendente${n > 1 ? 's' : ''})` : 'Reconectar';
+        tone = 'bg-amber-400';
+      } else if (syncProblem) {
+        text = syncProblem;
+        tone = 'bg-rose-400';
+      } else if (!ready) {
+        text = 'Carregando…';
+        tone = 'bg-amber-400';
+      } else if (!navigator.onLine || retryTimer) {
+        text = n ? `Sem conexão: ${n} por salvar` : 'Sem conexão';
+        tone = 'bg-rose-400';
+      } else if (n) {
+        text = 'Salvando…';
+        tone = 'bg-amber-400';
+      }
+
+      const textEl = document.getElementById('sync-text');
+      const dotEl = document.getElementById('sync-dot');
+      const recBtn = document.getElementById('btn-reconnect');
+      if (textEl) textEl.textContent = text;
+      if (dotEl) dotEl.className = `w-2 h-2 rounded-full shrink-0 ${tone}`;
+      if (recBtn) recBtn.classList.toggle('hidden', !needsReconnect);
+      document.body.classList.toggle('not-ready', !ready);
+    }
+
+    // ==================== ESTADO DERIVADO ====================
+    let state;
+    const num = v => Number(v) || 0;
+    const posNumOrNull = v => {
+      const n = Number(v);
+      return Number.isFinite(n) && n > 0 ? n : null;
+    };
+
+    function derive() {
+      const cfg = view('settings').main || {};
+      const days = view('days');
+      const rows = l => Object.entries(view(l)).map(([id, d]) => ({ ...d, id }));
+      const newest = (a, b) => String(b.date || '').localeCompare(String(a.date || '')) || num(b.at) - num(a.at);
+      const week = weekISO(), today = getTodayISO();
+      const weights = rows('weights').sort(newest);
+      const deposits = rows('deposits').sort(newest);
+      const all = Object.values(days);
+
+      const workoutGoal = Math.max(1, Math.round(num(cfg.workoutGoal) || DEFAULT_WORKOUT_GOAL));
+      const weightStart = posNumOrNull(cfg.weightStart);
+      const weightTarget = posNumOrNull(cfg.weightTarget);
+      const hasWeightGoal = weightStart !== null && weightTarget !== null;
+      const latestWeight = weights.length ? num(weights[0].weight) : null;
+      const weightCurrent = latestWeight !== null ? latestWeight : weightStart;
+
+      state = {
+        days, cfg,
+        finance: {
+          savingsGoal: num(cfg.savingsGoal) || DEFAULT_SAVINGS_GOAL,
+          savingsTotal: deposits.reduce((s, d) => s + num(d.amount), 0),
+          deposits,
+          loans: rows('loans').sort((a, b) => num(b.at) - num(a.at)),
+          transactions: rows('transactions').map(t => ({ ...t, amount: num(t.amount) })).sort(newest)
+        },
+        study: {
+          weekDays: week.map(d => !!days[d]?.study),
+          totalStudyDays: Math.max(0, num(cfg.oldStudyDays) + all.filter(d => d.study).length),
+          oratorySessions: rows('oratory').map(o => ({ ...o, minutes: num(o.minutes) })).sort(newest),
+          words: rows('words').sort(newest)
+        },
+        fitness: {
+          workoutGoal,
+          workoutWeeklyAvg: (workoutGoal / 52).toFixed(1).replace('.', ','),
+          workoutCount: Math.max(0, num(cfg.oldWorkouts) + all.reduce((s, d) => s + num(d.workouts), 0)),
+          weekDays: week.map(d => num(days[d]?.workouts) > 0),
+          todayDone: num(days[today]?.workouts) > 0,
+          waterGoalMl: num(cfg.waterGoalMl) || DEFAULT_WATER_GOAL,
+          waterLog: { date: today, amountMl: num(days[today]?.water) },
+          hasWeightGoal,
+          weightStart,
+          weightTarget,
+          weightCurrent,
+          weightHistory: weights
+        }
+      };
+    }
+    derive();
+
+    let confirmCallback = null;
+    let currentTxFilter = 'Todos';
+
+    // Toast Notification
+    function showToast(msg, type = 'success') {
+      const c = document.getElementById('toast-container');
+      const div = document.createElement('div');
+      const styles = {
+        success: 'bg-emerald-950 border-emerald-500 text-emerald-100',
+        blue: 'bg-blue-950 border-blue-500 text-blue-100',
+        amber: 'bg-amber-950 border-amber-500 text-amber-100',
+        purple: 'bg-purple-950 border-purple-500 text-purple-100',
+        error: 'bg-rose-950 border-rose-500 text-rose-100'
+      };
+      div.className = `toast-enter pointer-events-auto px-4 py-3 rounded-xl border shadow-2xl text-sm font-semibold ${styles[type] || styles.success}`;
+      div.textContent = msg;
+      c.appendChild(div);
+      setTimeout(() => {
+        div.style.opacity = '0';
+        div.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => div.remove(), 220);
+      }, 2600);
+    }
+
+    // Confirm Modal
+    function openConfirm(title, message, cb, okLabel = 'Confirmar') {
+      document.getElementById('confirm-ok').textContent = okLabel;
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = cb;
+      const m = document.getElementById('confirm-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      icons();
+    }
+
+    function closeConfirm() {
+      const m = document.getElementById('confirm-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    document.getElementById('confirm-cancel').addEventListener('click', closeConfirm);
+    document.getElementById('confirm-ok').addEventListener('click', () => {
+      const cb = confirmCallback;
+      closeConfirm();
+      if (typeof cb === 'function') cb();
+    });
+
+    // Modal Minhas Metas / Primeiro Acesso
+    function openGoalsModal(isOnboarding) {
+      onboardingActive = Boolean(isOnboarding);
+      document.getElementById('goals-modal-title').textContent = onboardingActive ? 'Bem-vindo! Configure suas metas' : 'Minhas metas';
+      document.getElementById('goals-modal-sub').textContent = onboardingActive
+        ? 'Defina seus objetivos iniciais para 2027. Os campos de peso são opcionais e você pode editar tudo depois.'
+        : 'Altere suas metas anuais e diárias. Os campos de peso são opcionais.';
+      document.getElementById('goals-modal-skip').classList.toggle('hidden', !onboardingActive);
+      document.getElementById('goals-modal-close').classList.toggle('hidden', onboardingActive);
+
+      document.getElementById('goal-weight-start').value = state.fitness.weightStart ?? '';
+      document.getElementById('goal-weight-target').value = state.fitness.weightTarget ?? '';
+      document.getElementById('goal-workouts').value = state.fitness.workoutGoal;
+      document.getElementById('goal-savings').value = state.finance.savingsGoal;
+      document.getElementById('goal-water').value = state.fitness.waterGoalMl;
+
+      const m = document.getElementById('goals-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      icons();
+    }
+
+    function closeGoalsModal() {
+      const m = document.getElementById('goals-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      onboardingActive = false;
+    }
+
+    function skipOnboardingGoals() {
+      put('settings', 'main', {
+        savingsGoal: DEFAULT_SAVINGS_GOAL,
+        waterGoalMl: DEFAULT_WATER_GOAL,
+        workoutGoal: DEFAULT_WORKOUT_GOAL
+      });
+      closeGoalsModal();
+      renderAll();
+      showToast('Metas padrão aplicadas! Você pode editar em Minhas metas.', 'success');
+    }
+
+    document.getElementById('form-goals').addEventListener('submit', e => {
+      e.preventDefault();
+      const wsRaw = document.getElementById('goal-weight-start').value.trim();
+      const wtRaw = document.getElementById('goal-weight-target').value.trim();
+      const workoutGoal = Math.max(1, parseInt(document.getElementById('goal-workouts').value, 10) || DEFAULT_WORKOUT_GOAL);
+      const savingsGoal = Math.max(1, parseFloat(document.getElementById('goal-savings').value) || DEFAULT_SAVINGS_GOAL);
+      const waterGoalMl = Math.max(500, parseInt(document.getElementById('goal-water').value, 10) || DEFAULT_WATER_GOAL);
+
+      if ((wsRaw && !wtRaw) || (!wsRaw && wtRaw)) {
+        showToast('Preencha peso inicial e meta de peso, ou deixe ambos vazios.', 'error');
+        return;
+      }
+
+      const patch = {
+        savingsGoal,
+        waterGoalMl,
+        workoutGoal,
+        weightStart: wsRaw ? parseFloat(wsRaw) : '',
+        weightTarget: wtRaw ? parseFloat(wtRaw) : ''
+      };
+
+      put('settings', 'main', patch);
+      closeGoalsModal();
+      renderAll();
+      showToast('Metas salvas!', 'success');
+    });
+
+    // Quick Modals
+    function openQuickOratoryModal() {
+      document.getElementById('quick-modal-title').textContent = 'Prática de Oratória';
+      document.getElementById('quick-modal-body').innerHTML = `
+        <form onsubmit="submitQuickOratory(event)" class="space-y-3">
+          <select id="qo-type" class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600">
+            <option value="Leitura em voz alta">Leitura em voz alta</option>
+            <option value="Gravação de vídeo">Gravação de vídeo</option>
+            <option value="Reunião/Apresentação">Reunião/Apresentação</option>
+            <option value="Pitch">Pitch</option>
+          </select>
+          <input type="number" min="1" id="qo-min" placeholder="Duração (minutos)" required class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600" />
+          <textarea id="qo-note" rows="2" placeholder="Autoavaliação / anotação" class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600 resize-none"></textarea>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-sm font-bold">Salvar Prática</button>
+        </form>
+      `;
+      showQuickModal();
+    }
+
+    function submitQuickOratory(e) {
+      e.preventDefault();
+      const type = document.getElementById('qo-type').value;
+      const minutes = parseInt(document.getElementById('qo-min').value, 10) || 1;
+      const note = document.getElementById('qo-note').value.trim();
+      put('oratory', newId('ora'), { at: Date.now(), date: getTodayISO(), type, minutes, note });
+      closeQuickModal();
+      renderAll();
+      showToast(`Prática de ${minutes} min registrada!`, 'purple');
+    }
+
+    function openQuickWordModal() {
+      document.getElementById('quick-modal-title').textContent = 'Nova Palavra';
+      document.getElementById('quick-modal-body').innerHTML = `
+        <form onsubmit="submitQuickWord(event)" class="space-y-3">
+          <input type="text" id="qw-term" placeholder="Palavra" required class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600" />
+          <textarea id="qw-meaning" rows="2" placeholder="Significado" required class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600 resize-none"></textarea>
+          <textarea id="qw-example" rows="2" placeholder="Exemplo de uso em frase" required class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600 resize-none"></textarea>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold">Salvar Palavra</button>
+        </form>
+      `;
+      showQuickModal();
+    }
+
+    function submitQuickWord(e) {
+      e.preventDefault();
+      const term = document.getElementById('qw-term').value.trim();
+      const meaning = document.getElementById('qw-meaning').value.trim();
+      const example = document.getElementById('qw-example').value.trim();
+      put('words', newId('wor'), { at: Date.now(), date: getTodayISO(), term, meaning, example });
+      closeQuickModal();
+      renderAll();
+      showToast(`Palavra "${term}" salva!`, 'purple');
+    }
+
+    function openQuickExpenseModal() {
+      document.getElementById('quick-modal-title').textContent = 'Novo Lançamento Financeiro';
+      document.getElementById('quick-modal-body').innerHTML = `
+        <form onsubmit="submitQuickExpense(event)" class="space-y-3">
+          <select id="qe-type" onchange="updateQuickTxCategories()" class="w-full rounded-xl px-3.5 py-2.5 text-sm font-bold border border-slate-600">
+            <option value="Saída">Saída (Gasto)</option>
+            <option value="Entrada">Entrada (Receita)</option>
+          </select>
+          <select id="qe-cat" class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600">
+            <option value="Essencial">Essencial</option>
+            <option value="Supérfluo">Supérfluo</option>
+          </select>
+          <input type="text" id="qe-desc" placeholder="Descrição" required class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600" />
+          <input type="number" step="0.01" min="0.01" id="qe-amount" placeholder="Valor (R$)" required class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-slate-600" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold">Salvar Lançamento</button>
+        </form>
+      `;
+      showQuickModal();
+    }
+
+    function updateQuickTxCategories() {
+      const t = document.getElementById('qe-type').value;
+      const sel = document.getElementById('qe-cat');
+      sel.innerHTML = t === 'Entrada'
+        ? '<option value="Salário">Salário</option><option value="Renda Extra">Renda Extra</option><option value="Outros">Outros</option>'
+        : '<option value="Essencial">Essencial</option><option value="Supérfluo">Supérfluo</option>';
+    }
+
+    function submitQuickExpense(e) {
+      e.preventDefault();
+      const type = document.getElementById('qe-type').value;
+      const category = document.getElementById('qe-cat').value;
+      const description = document.getElementById('qe-desc').value.trim();
+      const amount = parseFloat(document.getElementById('qe-amount').value);
+      if (!description || isNaN(amount) || amount <= 0) return;
+      put('transactions', newId('tx'), { at: Date.now(), date: getTodayISO(), type, category, description, amount });
+      closeQuickModal();
+      renderAll();
+      showToast(`${type} de ${formatBRL(amount)} salva!`, 'success');
+    }
+
+    function showQuickModal() {
+      const m = document.getElementById('quick-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeQuickModal() {
+      const m = document.getElementById('quick-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    // Tabs
+    function switchTab(tab) {
+      try { localStorage.setItem('metas_aba', tab); } catch (e) {}
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        if (btn.dataset.tab === tab) {
+          btn.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
+          btn.classList.remove('text-slate-300', 'hover:text-white');
+          const bar = btn.parentElement;
+          bar.scrollLeft = btn.offsetLeft - bar.offsetLeft - 16;
+        } else {
+          btn.classList.remove('bg-blue-600', 'text-white', 'shadow-sm');
+          btn.classList.add('text-slate-300', 'hover:text-white');
+        }
+      });
+      icons();
+    }
+
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Finance Logic
+    function updateTxCategoryOptions() {
+      const type = document.getElementById('tx-type').value;
+      const cat = document.getElementById('tx-cat');
+      cat.innerHTML = type === 'Entrada'
+        ? '<option value="Salário">Salário</option><option value="Renda Extra">Renda Extra</option><option value="Outros">Outros</option>'
+        : '<option value="Essencial">Essencial</option><option value="Supérfluo">Supérfluo</option>';
+    }
+
+    function setTxFilter(filter) {
+      currentTxFilter = filter;
+      renderFinance();
+      icons();
+    }
+
+    document.getElementById('form-deposit').addEventListener('submit', e => {
+      e.preventDefault();
+      const val = parseFloat(document.getElementById('input-deposit').value);
+      if (isNaN(val) || val <= 0) return;
+      put('deposits', newId('dep'), { at: Date.now(), date: getTodayISO(), amount: val });
+      document.getElementById('input-deposit').value = '';
+      renderAll();
+      showToast(`+${formatBRL(val)} adicionados ao Cofre Casa 2028!`, 'success');
+    });
+
+    function saveSavingsGoal() {
+      const val = parseFloat(document.getElementById('input-savings-goal').value);
+      if (isNaN(val) || val <= 0) return;
+      put('settings', 'main', { savingsGoal: val });
+      renderAll();
+      showToast('Meta anual de economia atualizada!', 'success');
+    }
+
+    document.getElementById('form-transaction').addEventListener('submit', e => {
+      e.preventDefault();
+      const type = document.getElementById('tx-type').value;
+      const category = document.getElementById('tx-cat').value;
+      const description = document.getElementById('tx-desc').value.trim();
+      const amount = parseFloat(document.getElementById('tx-amount').value);
+      const date = document.getElementById('tx-date').value || getTodayISO();
+      if (!description || isNaN(amount) || amount <= 0) return;
+      put('transactions', newId('tx'), { at: Date.now(), date, type, category, description, amount });
+      document.getElementById('tx-desc').value = '';
+      document.getElementById('tx-amount').value = '';
+      renderAll();
+      showToast(`${type} (${category}) registrada: ${formatBRL(amount)}`, 'success');
+    });
+
+    function deleteTransaction(id) {
+      remove('transactions', id);
+      renderAll();
+      showToast('Lançamento excluído.', 'success');
+    }
+
+    document.getElementById('form-loan').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('loan-name').value.trim();
+      const installmentValue = parseFloat(document.getElementById('loan-installment-val').value);
+      const totalInstallments = parseInt(document.getElementById('loan-total-inst').value, 10);
+      const paidInstallments = Math.min(totalInstallments, Math.max(0, parseInt(document.getElementById('loan-paid-inst').value, 10) || 0));
+      if (!name || isNaN(installmentValue) || isNaN(totalInstallments) || totalInstallments < 1) return;
+      put('loans', newId('loan'), { at: Date.now(), name, installmentValue, totalInstallments, paidInstallments });
+      e.target.reset();
+      document.getElementById('loan-paid-inst').value = '0';
+      renderAll();
+      showToast(`Empréstimo "${name}" cadastrado!`, 'success');
+    });
+
+    function payInstallment(id) {
+      const loan = state.finance.loans.find(l => l.id === id);
+      if (!loan || loan.paidInstallments >= loan.totalInstallments) return;
+      const paidNow = loan.paidInstallments + 1;
+      put('loans', id, { paidInstallments: paidNow });
+      renderAll();
+      if (paidNow >= loan.totalInstallments) {
+        showToast(`Parabéns! "${loan.name}" está 100% QUITADO!`, 'success');
+      } else {
+        showToast(`+1 parcela paga de "${loan.name}"!`, 'success');
+      }
+    }
+
+    function deleteLoan(id) {
+      openConfirm('Excluir empréstimo', 'Deseja remover este empréstimo do controle?', () => {
+        remove('loans', id);
+        renderAll();
+        showToast('Empréstimo removido.', 'success');
+      });
+    }
+
+    // Study & Oratory Logic
+    function toggleStudyDay(idx) {
+      const iso = weekISO()[idx];
+      if (iso > getTodayISO()) return showToast('Esse dia ainda não chegou.', 'purple');
+      put('days', iso, { study: !state.study.weekDays[idx] });
+      renderAll();
+    }
+
+    document.getElementById('form-oratory').addEventListener('submit', e => {
+      e.preventDefault();
+      const type = document.getElementById('ora-type').value;
+      const minutes = parseInt(document.getElementById('ora-minutes').value, 10) || 1;
+      const note = document.getElementById('ora-note').value.trim();
+      put('oratory', newId('ora'), { at: Date.now(), date: getTodayISO(), type, minutes, note });
+      e.target.reset();
+      renderAll();
+      showToast(`Prática de oratória (${minutes} min) salva!`, 'purple');
+    });
+
+    function deleteOratory(id) {
+      remove('oratory', id);
+      renderAll();
+    }
+
+    document.getElementById('form-word').addEventListener('submit', e => {
+      e.preventDefault();
+      const term = document.getElementById('word-term').value.trim();
+      const meaning = document.getElementById('word-meaning').value.trim();
+      const example = document.getElementById('word-example').value.trim();
+      put('words', newId('wor'), { at: Date.now(), date: getTodayISO(), term, meaning, example });
+      e.target.reset();
+      renderAll();
+      showToast(`"${term}" adicionada ao diário!`, 'purple');
+    });
+
+    function deleteWord(id) {
+      remove('words', id);
+      renderAll();
+    }
+
+    document.getElementById('word-search').addEventListener('input', () => { renderStudy(); icons(); });
+
+    // Fitness Logic
+    const workoutsOn = iso => num(state.days[iso]?.workouts);
+
+    function toggleTodayWorkout() {
+      const today = getTodayISO();
+      if (workoutsOn(today) > 0) {
+        put('days', today, { workouts: workoutsOn(today) - 1 });
+        showToast('Treino de hoje desfeito.', 'amber');
+      } else {
+        put('days', today, { workouts: 1 });
+        showToast(`Treino de hoje registrado! (${state.fitness.workoutCount}/${state.fitness.workoutGoal})`, 'amber');
+      }
+      renderAll();
+    }
+
+    function addWorkout(delta) {
+      if (delta > 0) {
+        const today = getTodayISO();
+        put('days', today, { workouts: workoutsOn(today) + 1 });
+        showToast(`+1 treino registrado! (${state.fitness.workoutCount}/${state.fitness.workoutGoal})`, 'amber');
+      } else {
+        const last = Object.keys(state.days).filter(d => workoutsOn(d) > 0).sort().pop();
+        if (last) put('days', last, { workouts: workoutsOn(last) - 1 });
+        else if (state.fitness.workoutCount > 0) put('settings', 'main', { oldWorkouts: num(state.cfg.oldWorkouts) - 1 });
+        else return;
+        showToast(`Ajustado para ${state.fitness.workoutCount} treinos.`, 'amber');
+      }
+      renderAll();
+    }
+
+    function toggleWorkoutDay(idx) {
+      const iso = weekISO()[idx];
+      if (iso > getTodayISO()) return showToast('Esse dia ainda não chegou.', 'amber');
+      put('days', iso, { workouts: workoutsOn(iso) > 0 ? 0 : 1 });
+      renderAll();
+    }
+
+    function addWater(ml) {
+      const cur = state.fitness.waterLog.amountMl;
+      put('days', getTodayISO(), { water: Math.max(0, cur + ml) });
+      renderAll();
+      if (ml > 0) showToast(`+${ml} ml de água registrados!`, 'blue');
+      else showToast(`${ml} ml ajustados.`, 'blue');
+    }
+
+    function resetWaterToday() {
+      put('days', getTodayISO(), { water: 0 });
+      renderAll();
+      showToast('Hidratação de hoje zerada.', 'blue');
+    }
+
+    function saveWaterGoal() {
+      const val = parseInt(document.getElementById('input-water-goal').value, 10);
+      if (isNaN(val) || val < 500) return;
+      put('settings', 'main', { waterGoalMl: val });
+      renderAll();
+    }
+
+    document.getElementById('form-weight').addEventListener('submit', e => {
+      e.preventDefault();
+      const date = document.getElementById('weight-date').value || getTodayISO();
+      const weight = parseFloat(document.getElementById('weight-val').value);
+      if (isNaN(weight) || weight < 20) return;
+      put('weights', newId('peso'), { at: Date.now(), date, weight });
+      document.getElementById('weight-val').value = '';
+      renderAll();
+      showToast(`Pesagem de ${formatKg(weight)} kg registrada!`, 'blue');
+    });
+
+    function deleteWeight(id) {
+      remove('weights', id);
+      renderAll();
+    }
+
+    // Backup, importação e reset
+    function exportBackupJSON() {
+      const data = { format: 2, settings: view('settings').main || {} };
+      LISTS.forEach(l => data[l] = view(l));
+      const text = JSON.stringify(data, null, 2);
+      try {
+        const blob = new Blob([text], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `metas-2027-rumo-2028-${getTodayISO()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Backup JSON baixado!', 'success');
+      } catch (e) {
+        showToast('O backup não foi salvo.', 'error');
+      }
+    }
+
+    // Converte o backup do painel antigo para o formato atual
+    function fromOldBackup(b) {
+      const fin = b.finance || {}, st = b.study || {}, fit = b.fitness || {};
+      const out = { settings: {} };
+      LISTS.forEach(l => out[l] = {});
+      const base = Date.now();
+      const each = (arr, list, map) => (Array.isArray(arr) ? arr : []).forEach((x, i, a) => {
+        const { id, ...rest } = x;
+        out[list][cleanId(id) || `${list}-${i}`] = { ...rest, at: base + a.length - i, ...(map ? map(x) : {}) };
+      });
+      each(fin.transactions, 'transactions');
+      each(fin.expenses, 'transactions', () => ({ type: 'Saída' }));
+      each(fin.loans, 'loans');
+      each(st.oratorySessions, 'oratory');
+      each(st.words, 'words');
+      each((fit.weightHistory || []).filter(w => w.id !== 'w-init'), 'weights');
+      if (num(fin.savingsTotal) > 0) out.deposits['saldo-importado'] = { amount: num(fin.savingsTotal), date: getTodayISO(), at: base, note: 'Saldo importado' };
+      const dates = [...new Set((fit.workoutDates || []).filter(isDay))];
+      dates.forEach(d => out.days[d] = { workouts: 1 });
+      const w = fit.waterLog || {};
+      if (isDay(w.date) && num(w.amountMl)) out.days[w.date] = { ...out.days[w.date], water: num(w.amountMl) };
+      out.settings = {
+        savingsGoal: num(fin.savingsGoal) || DEFAULT_SAVINGS_GOAL,
+        waterGoalMl: num(fit.waterGoalMl) || DEFAULT_WATER_GOAL,
+        oldWorkouts: num(fit.workoutCount) - dates.length,
+        oldStudyDays: num(st.totalStudyDays)
+      };
+      return out;
+    }
+
+    document.getElementById('import-file').addEventListener('change', async e => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      let b;
+      try {
+        b = JSON.parse(await file.text());
+        if (!b || (b.format !== 2 && !b.finance && !b.fitness && !b.study)) throw 0;
+        if (b.format !== 2) b = fromOldBackup(b);
+      } catch (err) {
+        return showToast('Esse arquivo não é um backup deste painel.', 'error');
+      }
+      if (!ready) return showToast('Aguarde os dados carregarem.', 'error');
+      const total = LISTS.reduce((s, l) => s + Object.keys(b[l] || {}).length, 0);
+      openConfirm('Importar backup', `Serão trazidos ${total} registros do arquivo. O que já está aqui continua; itens iguais e as metas ficam como no arquivo.`, () => {
+        if (b.settings && Object.keys(b.settings).length) {
+          // Preserva workoutGoal, weightStart e weightTarget já definidos se o backup não trouxer
+          const currentCfg = view('settings').main || {};
+          const mergedSettings = { ...b.settings };
+          ['workoutGoal', 'weightStart', 'weightTarget'].forEach(field => {
+            if ((mergedSettings[field] === undefined || mergedSettings[field] === null || mergedSettings[field] === '') && currentCfg[field] !== undefined && currentCfg[field] !== '') {
+              mergedSettings[field] = currentCfg[field];
+            }
+          });
+          put('settings', 'main', mergedSettings);
+        }
+        LISTS.forEach(l => Object.entries(b[l] || {}).forEach(([id, d]) => {
+          const safe = cleanId(id);
+          if (safe && d && typeof d === 'object') put(l, safe, d);
+        }));
+        renderAll();
+        showToast('Backup importado!', 'success');
+      }, 'Importar');
+    });
+
+    function confirmResetAll() {
+      openConfirm(
+        'Zerar Dados (Início 01/01/2027)',
+        'Isso apaga todos os registros e metas na sua planilha do Google Drive, sem volta. Exporte um backup antes se quiser guardar.',
+        () => {
+          ['settings', ...LISTS].forEach(l => Object.keys(view(l)).forEach(id => remove(l, id)));
+          renderAll();
+          showToast('Todos os dados foram zerados. Bom início em 2027!', 'success');
+          openGoalsModal(true);
+        }
+      );
+    }
+
+    // Instalação PWA via beforeinstallprompt
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById('btn-install').classList.remove('hidden');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      document.getElementById('btn-install').classList.add('hidden');
+      showToast('App instalado!', 'success');
+    });
+
+    async function installApp() {
+      if (!deferredInstallPrompt) return;
+      try {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          document.getElementById('btn-install').classList.add('hidden');
+        }
+      } catch (e) {
+        showToast('Não foi possível instalar agora.', 'error');
+      } finally {
+        deferredInstallPrompt = null;
+      }
+    }
+
+    // Helpers de cálculo
+    function calcFinance() {
+      const loansPaid = state.finance.loans.reduce((s, l) => s + (l.paidInstallments * l.installmentValue), 0);
+      const loansTotal = state.finance.loans.reduce((s, l) => s + (l.totalInstallments * l.installmentValue), 0);
+      const loansBalance = Math.max(0, loansTotal - loansPaid);
+      const txs = state.finance.transactions || [];
+      const inList = txs.filter(x => x.type === 'Entrada');
+      const outList = txs.filter(x => x.type !== 'Entrada');
+      const totalIn = inList.reduce((s, x) => s + x.amount, 0);
+      const ess = outList.filter(x => x.category === 'Essencial').reduce((s, x) => s + x.amount, 0);
+      const sup = outList.filter(x => x.category === 'Supérfluo').reduce((s, x) => s + x.amount, 0);
+      const totalOut = outList.reduce((s, x) => s + x.amount, 0);
+      const balance = totalIn - totalOut;
+      return { loansPaid, loansTotal, loansBalance, totalIn, countIn: inList.length, totalOut, ess, sup, balance };
+    }
+
+    function renderTopBar() {
+      // Água no topo
+      const wCur = state.fitness.waterLog.amountMl;
+      const wGoal = state.fitness.waterGoalMl;
+      const wPct = Math.min(100, Math.round((wCur / wGoal) * 100));
+      document.getElementById('top-water-date').textContent = formatDateBR(state.fitness.waterLog.date);
+      document.getElementById('top-water-current').textContent = wCur.toLocaleString('pt-BR');
+      document.getElementById('top-water-goal').textContent = wGoal.toLocaleString('pt-BR');
+      document.getElementById('top-water-pct').textContent = `${wPct}%`;
+      document.getElementById('top-water-bar').style.width = `${wPct}%`;
+
+      // Treino no topo
+      const cnt = state.fitness.workoutCount;
+      const wkGoal = state.fitness.workoutGoal;
+      const wkPct = Math.min(100, (cnt / wkGoal) * 100);
+      document.getElementById('top-workout-count').textContent = cnt;
+      document.getElementById('top-workout-goal').textContent = wkGoal;
+      document.getElementById('top-workout-pct').textContent = `${wkPct.toFixed(1).replace('.', ',')}%`;
+      document.getElementById('top-workout-bar').style.width = `${wkPct}%`;
+
+      const todayDone = state.fitness.todayDone;
+      const btn = document.getElementById('btn-top-workout-today');
+      if (todayDone) {
+        btn.className = 'w-full sm:w-auto px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/60 text-emerald-200 text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 active:scale-95 shrink-0';
+        btn.innerHTML = `<i data-lucide="check" class="w-4 h-4"></i><span>Treino Feito Hoje ✓ (Desfazer)</span>`;
+      } else {
+        btn.className = 'w-full sm:w-auto px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 active:scale-95 shadow-sm shrink-0';
+        btn.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4"></i><span>Registrar Treino Hoje</span>`;
+      }
+
+      const dots = document.getElementById('top-workout-week-dots');
+      dots.innerHTML = DAYS.map((d, i) => {
+        const ok = state.fitness.weekDays[i];
+        return `<span title="${d}" class="w-5 h-5 rounded-md text-[9px] font-bold flex items-center justify-center ${
+          ok ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-400 border border-slate-700'
+        }">${d[0]}</span>`;
+      }).join('');
+    }
+
+    // Renderizações
+    function renderOverview() {
+      const fin = calcFinance();
+      const savGoal = Math.max(1, state.finance.savingsGoal);
+      const savPct = Math.min(100, Math.round((state.finance.savingsTotal / savGoal) * 100));
+      const wkGoal = state.fitness.workoutGoal;
+
+      // Casa 2028
+      document.getElementById('v28-house-pct').textContent = `${savPct}%`;
+      document.getElementById('v28-house-bar').style.width = `${savPct}%`;
+      document.getElementById('v28-house-saved').textContent = formatBRL(state.finance.savingsTotal);
+      document.getElementById('v28-house-goal').textContent = formatBRL(state.finance.savingsGoal);
+
+      // Promoção 2028 (consistência: 50% estudo/oratória meta 150 sessões + 50% treinos meta anual)
+      const studySessions = state.study.totalStudyDays + state.study.oratorySessions.length;
+      const studyScore = Math.min(50, (studySessions / 150) * 50);
+      const workoutScore = Math.min(50, (state.fitness.workoutCount / wkGoal) * 50);
+      const promoPct = Math.round(studyScore + workoutScore);
+      document.getElementById('v28-promo-pct').textContent = `${promoPct}%`;
+      document.getElementById('v28-promo-bar').style.width = `${promoPct}%`;
+      document.getElementById('v28-promo-study').textContent = `${studySessions} sessões`;
+      document.getElementById('v28-promo-workouts').textContent = `${state.fitness.workoutCount} / ${wkGoal}`;
+
+      // 4 KPIs
+      document.getElementById('kpi-loans-balance').textContent = formatBRL(fin.loansBalance);
+      document.getElementById('kpi-loans-sub').textContent = `Empréstimos cadastrados: ${state.finance.loans.length}`;
+      document.getElementById('kpi-savings').textContent = formatBRL(state.finance.savingsTotal);
+      document.getElementById('kpi-savings-sub').textContent = `Meta anual: ${formatBRL(state.finance.savingsGoal)}`;
+
+      const wkPct = Math.min(100, (state.fitness.workoutCount / wkGoal) * 100);
+      document.getElementById('kpi-workouts').textContent = state.fitness.workoutCount;
+      document.getElementById('kpi-workouts-goal').textContent = wkGoal;
+      document.getElementById('kpi-workouts-sub').textContent = `${wkPct.toFixed(1).replace('.', ',')}% concluído (~${state.fitness.workoutWeeklyAvg}/sem)`;
+
+      if (state.fitness.hasWeightGoal) {
+        const wCur = state.fitness.weightCurrent;
+        const wStart = state.fitness.weightStart;
+        const wTarget = state.fitness.weightTarget;
+        const losing = wStart >= wTarget;
+        const remKg = losing ? Math.max(0, wCur - wTarget) : Math.max(0, wTarget - wCur);
+        document.getElementById('kpi-weight').textContent = `${formatKg(wCur)} kg`;
+        document.getElementById('kpi-weight-sub').textContent = remKg <= 0
+          ? `Meta de ${formatKg(wTarget)} kg atingida!`
+          : `Meta: ${formatKg(wTarget)} kg (faltam ${formatKg(remKg)} kg)`;
+      } else {
+        document.getElementById('kpi-weight').textContent = state.fitness.weightCurrent !== null
+          ? `${formatKg(state.fitness.weightCurrent)} kg`
+          : '—';
+        document.getElementById('kpi-weight-sub').textContent = 'Defina sua meta de peso';
+      }
+
+      // Resumo Semanal Treinos
+      const doneCount = state.fitness.weekDays.filter(Boolean).length;
+      document.getElementById('ov-workout-week-count').textContent = `${doneCount} / 7 dias`;
+      document.getElementById('ov-workout-week-grid').innerHTML = DAYS.map((d, i) => {
+        const ok = state.fitness.weekDays[i];
+        return `
+          <button onclick="toggleWorkoutDay(${i})" class="flex flex-col items-center gap-1.5 py-2.5 rounded-xl border transition ${
+            ok ? 'bg-amber-500/25 border-amber-400 text-amber-100' : 'bg-[#0f172a] border-slate-700 text-slate-300 hover:border-slate-500'
+          }">
+            <span class="text-xs font-bold">${d}</span>
+            <span class="w-5 h-5 rounded-full flex items-center justify-center ${ok ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 border border-slate-600'}">
+              ${ok ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      // Resumo Água
+      const wCur = state.fitness.waterLog.amountMl;
+      const wGoal = state.fitness.waterGoalMl;
+      const wPct = Math.min(100, Math.round((wCur / wGoal) * 100));
+      document.getElementById('ov-water-date').textContent = formatDateBR(state.fitness.waterLog.date);
+      document.getElementById('ov-water-current').textContent = wCur.toLocaleString('pt-BR');
+      document.getElementById('ov-water-goal').textContent = wGoal.toLocaleString('pt-BR');
+      document.getElementById('ov-water-pct').textContent = `${wPct}%`;
+      document.getElementById('ov-water-bar').style.width = `${wPct}%`;
+    }
+
+    function renderFinance() {
+      const fin = calcFinance();
+
+      // Cards de Fluxo de Caixa
+      document.getElementById('cf-total-in').textContent = formatBRL(fin.totalIn);
+      document.getElementById('cf-count-in').textContent = `${fin.countIn} lançamento(s) de entrada`;
+      document.getElementById('cf-total-out').textContent = formatBRL(fin.totalOut);
+      document.getElementById('cf-ess-inline').textContent = formatBRL(fin.ess);
+      document.getElementById('cf-sup-inline').textContent = formatBRL(fin.sup);
+      const balEl = document.getElementById('cf-balance');
+      balEl.textContent = formatBRL(fin.balance);
+      balEl.className = `text-2xl sm:text-3xl font-extrabold ${fin.balance >= 0 ? 'text-emerald-300' : 'text-rose-300'}`;
+      document.getElementById('cf-balance-status').textContent = fin.balance > 0 ? 'Saldo positivo no período' : fin.balance < 0 ? 'Atenção: saídas maiores que entradas' : 'Fluxo equilibrado';
+
+      if (!document.getElementById('tx-date').value) {
+        document.getElementById('tx-date').value = getTodayISO();
+      }
+
+      const savPct = Math.min(100, Math.round((state.finance.savingsTotal / Math.max(1, state.finance.savingsGoal)) * 100));
+      document.getElementById('fin-savings-pct').textContent = `${savPct}%`;
+      document.getElementById('fin-savings-total').textContent = formatBRL(state.finance.savingsTotal);
+      document.getElementById('fin-savings-goal-label').textContent = formatBRL(state.finance.savingsGoal);
+      document.getElementById('fin-savings-bar').style.width = `${savPct}%`;
+      setIdle('input-savings-goal', state.finance.savingsGoal);
+      renderDeposits();
+
+      const supPct = fin.totalOut > 0 ? Math.round((fin.sup / fin.totalOut) * 100) : 0;
+      const essPct = fin.totalOut > 0 ? 100 - supPct : 100;
+      document.getElementById('fin-ess-sum').textContent = formatBRL(fin.ess);
+      document.getElementById('fin-sup-sum').textContent = formatBRL(fin.sup);
+      document.getElementById('fin-sup-pct').textContent = `${supPct}%`;
+      document.getElementById('fin-ess-bar').style.width = `${essPct}%`;
+      document.getElementById('fin-sup-bar').style.width = `${fin.totalOut > 0 ? supPct : 0}%`;
+
+      document.getElementById('loans-balance-total').textContent = formatBRL(fin.loansBalance);
+      document.getElementById('loans-paid-total').textContent = formatBRL(fin.loansPaid);
+
+      // Filtros de lançamentos
+      document.querySelectorAll('.tx-filter-btn').forEach(btn => {
+        if (btn.dataset.txfilter === currentTxFilter) {
+          btn.className = 'tx-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-emerald-600 text-white';
+        } else {
+          btn.className = 'tx-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white';
+        }
+      });
+
+      const lList = document.getElementById('loans-list');
+      if (state.finance.loans.length === 0) {
+        lList.innerHTML = `<div class="md:col-span-2 text-center py-6 text-slate-300 text-sm bg-[#0f172a] rounded-xl border border-dashed border-slate-700">Nenhum empréstimo cadastrado. Use o formulário acima para adicionar.</div>`;
+      } else {
+        lList.innerHTML = state.finance.loans.map(l => {
+          const total = l.totalInstallments * l.installmentValue;
+          const paid = l.paidInstallments * l.installmentValue;
+          const bal = Math.max(0, total - paid);
+          const pct = Math.min(100, Math.round((l.paidInstallments / l.totalInstallments) * 100));
+          const done = l.paidInstallments >= l.totalInstallments;
+          const safeId = cleanId(l.id);
+          return `
+            <div class="bg-[#0f172a] border ${done ? 'border-emerald-500/60' : 'border-slate-700'} rounded-xl p-4 flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <h4 class="font-bold text-white">${escapeHTML(l.name)}</h4>
+                    <p class="text-xs text-slate-300 mt-0.5">Parcela: <strong class="text-white">${formatBRL(l.installmentValue)}</strong> • ${num(l.paidInstallments)}/${num(l.totalInstallments)} pagas</p>
+                  </div>
+                  <button onclick="deleteLoan('${safeId}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-300 hover:bg-rose-500/15 transition">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden mt-3">
+                  <div class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                </div>
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+                <span class="text-xs text-slate-300">Saldo: <strong class="text-white">${formatBRL(bal)}</strong> (${pct}%)</span>
+                <button onclick="payInstallment('${safeId}')" ${done ? 'disabled' : ''}
+                  class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${done ? 'bg-emerald-500/20 text-emerald-200 cursor-default' : 'bg-emerald-600 hover:bg-emerald-500 text-white active:scale-95'}">
+                  ${done ? '✓ Quitado' : '+1 Parcela Paga'}
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const filteredTxs = (state.finance.transactions || []).filter(t =>
+        currentTxFilter === 'Todos' ? true : (t.type === currentTxFilter)
+      );
+      const eList = document.getElementById('expenses-list');
+      if (filteredTxs.length === 0) {
+        eList.innerHTML = `<div class="text-center py-6 text-slate-300 text-sm bg-[#0f172a] rounded-xl border border-dashed border-slate-700">Nenhum lançamento encontrado para este filtro.</div>`;
+      } else {
+        eList.innerHTML = filteredTxs.map(tx => {
+          const isIn = tx.type === 'Entrada';
+          const isEss = tx.category === 'Essencial';
+          const badgeClass = isIn
+            ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/40'
+            : (isEss ? 'bg-blue-500/20 text-blue-200 border border-blue-500/30' : 'bg-rose-500/20 text-rose-200 border border-rose-500/30');
+          const safeId = cleanId(tx.id);
+          return `
+            <div class="flex items-center justify-between gap-3 bg-[#0f172a] border border-slate-700 rounded-xl px-4 py-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 ${badgeClass}">${isIn ? '+ ' : '- '}${escapeHTML(tx.category)}</span>
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-white truncate">${escapeHTML(tx.description)}</p>
+                  <p class="text-[11px] text-slate-300">${escapeHTML(tx.type)} • ${formatDateBR(tx.date)}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <span class="text-sm font-extrabold ${isIn ? 'text-emerald-300' : 'text-rose-300'}">${isIn ? '+' : '-'}${formatBRL(tx.amount)}</span>
+                <button onclick="deleteTransaction('${safeId}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-300 hover:bg-rose-500/15 transition">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderStudy() {
+      document.getElementById('study-total-days').textContent = state.study.totalStudyDays;
+      document.getElementById('study-week-grid').innerHTML = DAYS.map((d, i) => {
+        const ok = state.study.weekDays[i];
+        return `
+          <button onclick="toggleStudyDay(${i})" class="flex flex-col items-center gap-2 py-3.5 rounded-xl border transition active:scale-95 ${
+            ok ? 'bg-purple-500/25 border-purple-400 text-purple-100' : 'bg-[#0f172a] border-slate-700 text-slate-300 hover:border-slate-500'
+          }">
+            <span class="text-xs font-bold">${d}</span>
+            <span class="w-6 h-6 rounded-full flex items-center justify-center ${ok ? 'bg-purple-500 text-white' : 'bg-slate-800 border border-slate-600'}">
+              ${ok ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      const totalMin = state.study.oratorySessions.reduce((s, o) => s + o.minutes, 0);
+      document.getElementById('ora-total-sessions').textContent = state.study.oratorySessions.length;
+      document.getElementById('ora-total-minutes').textContent = totalMin;
+
+      const oList = document.getElementById('oratory-list');
+      if (state.study.oratorySessions.length === 0) {
+        oList.innerHTML = `<div class="text-center py-6 text-slate-300 text-sm bg-[#0f172a] rounded-xl border border-dashed border-slate-700">Nenhuma prática registrada ainda.</div>`;
+      } else {
+        oList.innerHTML = state.study.oratorySessions.map(o => `
+          <div class="bg-[#0f172a] border border-slate-700 rounded-xl p-4">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-lg bg-purple-500/20 text-purple-200 border border-purple-500/30 text-xs font-bold">${escapeHTML(o.type)}</span>
+                <span class="text-xs font-bold text-indigo-300">${o.minutes} min</span>
+                <span class="text-xs text-slate-300">• ${formatDateBR(o.date)}</span>
+              </div>
+              <button onclick="deleteOratory('${cleanId(o.id)}')" class="p-1 rounded-lg text-slate-400 hover:text-rose-300 transition"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            ${o.note ? `<p class="text-sm text-slate-200 mt-2">${escapeHTML(o.note)}</p>` : ''}
+          </div>
+        `).join('');
+      }
+
+      const q = (document.getElementById('word-search').value || '').toLowerCase().trim();
+      const filtered = state.study.words.filter(w =>
+        String(w.term || '').toLowerCase().includes(q) || String(w.meaning || '').toLowerCase().includes(q)
+      );
+      document.getElementById('words-count').textContent = state.study.words.length;
+      const wList = document.getElementById('words-list');
+      if (filtered.length === 0) {
+        wList.innerHTML = `<div class="md:col-span-2 text-center py-6 text-slate-300 text-sm bg-[#0f172a] rounded-xl border border-dashed border-slate-700">Nenhuma palavra encontrada.</div>`;
+      } else {
+        wList.innerHTML = filtered.map(w => `
+          <div class="bg-[#0f172a] border border-slate-700 hover:border-indigo-500/50 rounded-xl p-4 transition">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="text-base font-extrabold text-indigo-300">${escapeHTML(w.term)}</h4>
+              <button onclick="deleteWord('${cleanId(w.id)}')" class="p-1 rounded-lg text-slate-400 hover:text-rose-300 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            </div>
+            <p class="text-sm text-slate-100 mt-1.5">${escapeHTML(w.meaning)}</p>
+            <p class="text-xs text-slate-300 italic mt-2 pl-3 border-l-2 border-indigo-400">"${escapeHTML(w.example)}"</p>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderWeightChart() {
+      const svg = document.getElementById('weight-chart-svg');
+      if (!state.fitness.hasWeightGoal) {
+        svg.innerHTML = '';
+        return;
+      }
+      const wStart = state.fitness.weightStart;
+      const wTarget = state.fitness.weightTarget;
+      const data = [{ weight: wStart }, ...[...state.fitness.weightHistory].reverse().map(w => ({ weight: num(w.weight) }))];
+      const allWeights = [wStart, wTarget, ...data.map(d => d.weight)];
+      const minW = Math.min(...allWeights) - 2;
+      const maxW = Math.max(...allWeights) + 2;
+      const width = 360, height = 110, padX = 28, padY = 14;
+      const plotW = width - padX * 2, plotH = height - padY * 2;
+
+      const yOf = w => padY + ((maxW - w) / Math.max(1, maxW - minW)) * plotH;
+      const goalY = yOf(wTarget);
+
+      let html = `
+        <line x1="${padX}" y1="${goalY}" x2="${width - padX}" y2="${goalY}" stroke="#10b981" stroke-dasharray="4 4" stroke-width="1.5" />
+        <text x="${width - padX + 4}" y="${goalY + 3}" fill="#6ee7b7" font-size="9" font-weight="700">${formatKg(wTarget)}kg</text>
+      `;
+
+      if (data.length === 1) {
+        const cx = width / 2, cy = yOf(data[0].weight);
+        html += `
+          <circle cx="${cx}" cy="${cy}" r="5" fill="#3b82f6" stroke="#f8fafc" stroke-width="2" />
+          <text x="${cx}" y="${cy - 10}" text-anchor="middle" fill="#f8fafc" font-size="10" font-weight="700">${formatKg(data[0].weight)} kg</text>
+        `;
+      } else {
+        const pts = data.map((d, i) => {
+          const x = padX + (i / (data.length - 1)) * plotW;
+          const y = yOf(d.weight);
+          return { x, y, w: d.weight };
+        });
+        const line = pts.map(p => `${p.x},${p.y}`).join(' ');
+        html += `<polyline fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${line}" />`;
+        pts.forEach(p => {
+          html += `<circle cx="${p.x}" cy="${p.y}" r="4" fill="#60a5fa" stroke="#0f172a" stroke-width="1.5" />`;
+        });
+      }
+      svg.innerHTML = html;
+    }
+
+    function renderFitness() {
+      const cnt = state.fitness.workoutCount;
+      const wkGoal = state.fitness.workoutGoal;
+      const pct = Math.min(100, (cnt / wkGoal) * 100);
+      document.getElementById('fit-workouts-count').textContent = cnt;
+      document.getElementById('fit-workouts-goal').textContent = wkGoal;
+      document.getElementById('fit-workouts-weekly').textContent = state.fitness.workoutWeeklyAvg;
+      document.getElementById('fit-workouts-pct').textContent = `${pct.toFixed(1).replace('.', ',')}% concluído`;
+      document.getElementById('fit-workouts-bar').style.width = `${pct}%`;
+
+      const subEl = document.getElementById('fit-subtitle');
+      if (state.fitness.hasWeightGoal) {
+        subEl.textContent = `Meta de ${wkGoal} treinos em 2027, hidratação diária e evolução de ${formatKg(state.fitness.weightStart)} kg para ${formatKg(state.fitness.weightTarget)} kg.`;
+      } else {
+        subEl.textContent = `Meta de ${wkGoal} treinos em 2027, hidratação diária e acompanhamento de peso.`;
+      }
+
+      document.getElementById('fit-workout-week-grid').innerHTML = DAYS.map((d, i) => {
+        const ok = state.fitness.weekDays[i];
+        return `
+          <button onclick="toggleWorkoutDay(${i})" class="flex flex-col items-center gap-2 py-3.5 rounded-xl border transition active:scale-95 ${
+            ok ? 'bg-amber-500/25 border-amber-400 text-amber-100' : 'bg-[#0f172a] border-slate-700 text-slate-300 hover:border-slate-500'
+          }">
+            <span class="text-xs font-bold">${d}</span>
+            <span class="w-6 h-6 rounded-full flex items-center justify-center ${ok ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 border border-slate-600'}">
+              ${ok ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      // Water
+      const wCur = state.fitness.waterLog.amountMl;
+      const wGoal = state.fitness.waterGoalMl;
+      const wPct = Math.min(100, Math.round((wCur / wGoal) * 100));
+      document.getElementById('fit-water-date').textContent = formatDateBR(state.fitness.waterLog.date);
+      document.getElementById('fit-water-current').textContent = wCur.toLocaleString('pt-BR');
+      document.getElementById('fit-water-goal').textContent = wGoal.toLocaleString('pt-BR');
+      document.getElementById('fit-water-pct').textContent = `${wPct}% da meta diária`;
+      document.getElementById('fit-water-bar').style.width = `${wPct}%`;
+      setIdle('input-water-goal', wGoal);
+
+      // Weight
+      const hasGoal = state.fitness.hasWeightGoal;
+      document.getElementById('weight-unset-box').classList.toggle('hidden', hasGoal);
+      document.getElementById('weight-goal-section').classList.toggle('hidden', !hasGoal);
+
+      const badge = document.getElementById('fit-weight-lost-badge');
+      const titleEl = document.getElementById('fit-weight-title');
+
+      if (hasGoal) {
+        const wStart = state.fitness.weightStart;
+        const wCurrent = state.fitness.weightCurrent;
+        const wTarget = state.fitness.weightTarget;
+        const diffTotal = wStart - wTarget;
+        const losing = diffTotal >= 0;
+        const delta = losing ? (wStart - wCurrent) : (wCurrent - wStart);
+        const rem = losing ? Math.max(0, wCurrent - wTarget) : Math.max(0, wTarget - wCurrent);
+        const prog = diffTotal === 0
+          ? (wCurrent === wTarget ? 100 : 0)
+          : Math.min(100, Math.max(0, (delta / Math.abs(diffTotal)) * 100));
+
+        titleEl.textContent = `Evolução de Peso (${formatKg(wStart)} → ${formatKg(wTarget)} kg)`;
+        badge.classList.remove('hidden');
+        badge.textContent = losing
+          ? `Perdido: ${formatKg(Math.max(0, delta))} kg`
+          : `Ganho: ${formatKg(Math.max(0, delta))} kg`;
+
+        document.getElementById('fit-weight-start').textContent = `${formatKg(wStart)} kg`;
+        document.getElementById('fit-weight-current').textContent = `${formatKg(wCurrent)} kg`;
+        document.getElementById('fit-weight-target').textContent = `${formatKg(wTarget)} kg`;
+        document.getElementById('fit-weight-bar').style.width = `${prog}%`;
+        document.getElementById('fit-weight-remaining').innerHTML = rem <= 0
+          ? `<strong class="text-emerald-300">Meta de ${formatKg(wTarget)} kg atingida! Parabéns!</strong>`
+          : `Faltam <strong class="text-white">${formatKg(rem)} kg</strong> para atingir a meta.`;
+      } else {
+        titleEl.textContent = 'Evolução de Peso';
+        badge.classList.add('hidden');
+      }
+
+      if (!document.getElementById('weight-date').value) {
+        document.getElementById('weight-date').value = getTodayISO();
+      }
+
+      renderWeightChart();
+
+      const emptyWeightMsg = hasGoal
+        ? `Nenhuma pesagem ainda. O ponto de partida é ${formatKg(state.fitness.weightStart)} kg.`
+        : 'Nenhuma pesagem registrada ainda.';
+
+      document.getElementById('weight-history-list').innerHTML = !state.fitness.weightHistory.length
+        ? `<p class="text-sm text-slate-300">${emptyWeightMsg}</p>`
+        : state.fitness.weightHistory.map(w => `
+          <div class="flex items-center justify-between bg-[#0f172a] border border-slate-700 rounded-xl px-3.5 py-2 text-sm">
+            <div>
+              <span class="font-bold text-white">${formatKg(w.weight)} kg</span>
+              <span class="text-xs text-slate-300 ml-2">${formatDateBR(w.date)}</span>
+            </div>
+            <button onclick="deleteWeight('${cleanId(w.id)}')" class="p-1 rounded-lg text-slate-400 hover:text-rose-300 transition"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+        `).join('');
+    }
+
+    // Não troca o valor de um campo que está sendo digitado
+    function setIdle(id, value) {
+      const el = document.getElementById(id);
+      if (document.activeElement !== el && el.dataset.shown !== String(value)) { el.value = value; el.dataset.shown = value; }
+    }
+
+    function renderDeposits() {
+      const list = state.finance.deposits;
+      document.getElementById('deposits-box').classList.toggle('hidden', !list.length);
+      document.getElementById('deposits-list').innerHTML = list.map(d => `
+        <div class="flex items-center justify-between bg-[#0f172a] border border-slate-700 rounded-xl px-3.5 py-2 text-sm">
+          <span><strong class="text-emerald-300">${formatBRL(d.amount)}</strong> <span class="text-xs text-slate-300 ml-2">${formatDateBR(d.date)}${d.note ? ' • ' + escapeHTML(d.note) : ''}</span></span>
+          <button onclick="deleteDeposit('${cleanId(d.id)}')" aria-label="Excluir depósito" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-300 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+        </div>`).join('');
+    }
+
+    function deleteDeposit(id) {
+      openConfirm('Excluir depósito', 'O valor será descontado do cofre. Continuar?', () => {
+        remove('deposits', id);
+        renderAll();
+      });
+    }
+
+    function renderAll() {
+      renderTopBar();
+      renderOverview();
+      renderFinance();
+      renderStudy();
+      renderFitness();
+      icons();
+    }
+
+    // Se o app ficar aberto de um dia para o outro, vira o dia sozinho
+    let shownDay = getTodayISO();
+    function checkDay() {
+      const today = getTodayISO();
+      if (today === shownDay) return;
+      ['tx-date', 'weight-date'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.value === shownDay) el.value = today;
+      });
+      shownDay = today;
+      derive();
+      renderAll();
+    }
+    setInterval(checkDay, 30000);
+
+    // Registro do Service Worker (PWA)
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    let firstTab = 'overview';
+    try { firstTab = localStorage.getItem('metas_aba') || firstTab; } catch (e) {}
+    switchTab(document.getElementById(`tab-${firstTab}`) ? firstTab : 'overview');
+    renderAll();
+    showSync();
+    showAuthScreen();
+  </script>
+</body>
+</html>

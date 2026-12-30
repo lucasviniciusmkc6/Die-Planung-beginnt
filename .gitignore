@@ -1,0 +1,11 @@
+# Backups com dados pessoais e credenciais: nunca publicar
+*.json
+*.csv
+*.xlsx
+.env*
+
+# Sistema e editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
