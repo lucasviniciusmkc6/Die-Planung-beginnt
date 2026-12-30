@@ -1,8 +1,10 @@
-const CACHE_NAME = 'metas-2027-shell-v1';
+const CACHE_NAME = 'metas-2027-shell-v2';
 const SHELL_FILES = [
   './',
   './index.html',
   './config.js',
+  './vendor/tailwind-3.4.17.js',
+  './vendor/lucide-0.500.0.min.js',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png'
